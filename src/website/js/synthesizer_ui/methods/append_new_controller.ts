@@ -9,6 +9,7 @@ import {
 } from "../synthetizer_ui.ts";
 import { ANIMATION_REFLOW_TIME } from "../../utils/animation_utils.ts";
 import { Meter } from "./synthui_meter.ts";
+import { sendMIDIMessages } from "./send_midi_messages.ts";
 import {
     type ChannelMIDIParameter,
     DEFAULT_MIDI_CONTROLLERS,
@@ -337,18 +338,16 @@ export function appendNewController(
         value: number
     ) => {
         const portChannel = channelNumber % 16;
-        for (const message of MIDIUtils.setChannelMIDIParameter(
-            0,
-            portChannel,
-            "gs",
-            param,
-            value
-        )) {
-            this.synth.systemExclusive(
-                message.data,
-                channelNumber - portChannel
-            );
-        }
+        sendMIDIMessages(
+            this.synth,
+            MIDIUtils.fromAnalyzedMessage({
+                type: "Channel MIDI Param",
+                channel: portChannel,
+                parameter: param,
+                value
+            }),
+            channelNumber - portChannel
+        );
     };
 
     // Velocity Sense Depth

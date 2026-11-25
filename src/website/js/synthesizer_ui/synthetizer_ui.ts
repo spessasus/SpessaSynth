@@ -8,6 +8,7 @@ import { ANIMATION_REFLOW_TIME } from "../utils/animation_utils.js";
 import { Ut } from "../utils/other.js";
 import { closeNotification } from "../notification/notification.js";
 import {
+    type AnalyzedMessage,
     type ChannelMIDIParameter,
     type ChannelSystemParameter,
     DEFAULT_GLOBAL_SYSTEM_PARAMETERS,
@@ -17,10 +18,7 @@ import {
     MIDIMessageTypes,
     type MIDIPatchFull,
     MIDIPatchTools,
-    MIDIUtils,
-    type XGChorusParameterMessage,
-    type XGInsertionParameterMessage,
-    type XGReverbParameterMessage
+    MIDIUtils
 } from "spessasynth_core";
 import type { Sequencer } from "spessasynth_lib";
 import { MIDIDeviceHandler } from "spessasynth_lib";
@@ -706,7 +704,11 @@ export class SynthesizerUI {
                     gsReverbEffectData,
                     LOCALE_PATH + "effectsConfig.reverb.",
                     (parameter, value) =>
-                        MIDIUtils.setGSReverbParameter(0, parameter, value)
+                        MIDIUtils.fromAnalyzedMessage({
+                            type: "GS Reverb Param",
+                            parameter,
+                            value
+                        })
                 );
             reverbController.wrapper.append(
                 createConvolverModeToggle.call(this)
@@ -722,7 +724,11 @@ export class SynthesizerUI {
                     gsChorusEffectData,
                     LOCALE_PATH + "effectsConfig.chorus.",
                     (parameter, value) =>
-                        MIDIUtils.setGSChorusParameter(0, parameter, value)
+                        MIDIUtils.fromAnalyzedMessage({
+                            type: "GS Chorus Param",
+                            parameter,
+                            value
+                        })
                 );
             const delayController =
                 (createGSEffectController<GSDelayParams>).call(
@@ -730,7 +736,11 @@ export class SynthesizerUI {
                     gsDelayEffectData,
                     LOCALE_PATH + "effectsConfig.delay.",
                     (parameter, value) =>
-                        MIDIUtils.setGSDelayParameter(0, parameter, value)
+                        MIDIUtils.fromAnalyzedMessage({
+                            type: "GS Delay Param",
+                            parameter,
+                            value
+                        })
                 );
 
             const equalizerController = createGSEqualizerController.call(this);
@@ -742,37 +752,53 @@ export class SynthesizerUI {
                 this,
                 xgReverbData,
                 (parameter, value) =>
-                    MIDIUtils.setXGReverbParameter(
-                        0,
-                        parameter as XGReverbParameterMessage["parameter"],
-                        value as number
+                    MIDIUtils.fromAnalyzedMessage(
+                        {
+                            type: "XG Reverb Param",
+                            parameter,
+                            value
+                        } as AnalyzedMessage.XGReverbParam,
+                        { preferredSystem: "xg" }
                     )
             );
             const xgChorusController = createXGEffectController.call(
                 this,
                 xgChorusData,
                 (parameter, value) =>
-                    MIDIUtils.setXGChorusParameter(
-                        0,
-                        parameter as XGChorusParameterMessage["parameter"],
-                        value as number
+                    MIDIUtils.fromAnalyzedMessage(
+                        {
+                            type: "XG Chorus Param",
+                            parameter,
+                            value
+                        } as AnalyzedMessage.XGChorusParam,
+                        { preferredSystem: "xg" }
                     )
             );
             const xgVariationController = createXGEffectController.call(
                 this,
                 xgVariationData,
                 (parameter, value) =>
-                    MIDIUtils.setXGVariationParameter(0, parameter, value)
+                    MIDIUtils.fromAnalyzedMessage(
+                        {
+                            type: "XG Variation Param",
+                            parameter,
+                            value
+                        } as AnalyzedMessage.XGVariationParam,
+                        { preferredSystem: "xg" }
+                    )
             );
             const xgInsertionController = createXGEffectController.call(
                 this,
                 xgInsertionData,
                 (parameter, value, insertionNumber) =>
-                    MIDIUtils.setXGInsertionParameter(
-                        0,
-                        insertionNumber,
-                        parameter as XGInsertionParameterMessage["parameter"],
-                        value as number
+                    MIDIUtils.fromAnalyzedMessage(
+                        {
+                            type: "XG Insertion Param",
+                            insertionNumber,
+                            parameter,
+                            value
+                        } as AnalyzedMessage.XGInsertionParam,
+                        { preferredSystem: "xg" }
                     )
             );
 
@@ -985,16 +1011,7 @@ export class SynthesizerUI {
             }
             return;
         }
-        const usedChannels = new Set<number>();
-        const mid = this.sequencer.midiData;
-        for (const t of mid.tracks) {
-            const used = t.channels;
-            const port = t.port;
-            const offset = mid.portChannelOffsetMap[port];
-            for (const v of used) {
-                usedChannels.add(v + offset);
-            }
-        }
+        const usedChannels = this.sequencer.midiData.usedChannels;
         for (let i = 0; i < this.controllers.length; i++) {
             if (usedChannels.has(i)) {
                 this.setChannelControllerVisibility(i, true, true);

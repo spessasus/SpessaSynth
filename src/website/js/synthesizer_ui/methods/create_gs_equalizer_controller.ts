@@ -7,6 +7,7 @@ import { Meter } from "./synthui_meter.ts";
 import { LOCALE_PATH, type SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import { MIDIUtils } from "spessasynth_core";
+import { sendMIDIMessages } from "./send_midi_messages.ts";
 
 export function createGSEqualizerController(
     this: SynthesizerUI
@@ -76,9 +77,13 @@ export function createGSEqualizerController(
                 if (isLocked) {
                     this.synth.setSystemParameter("gsEqualizerLock", false);
                 }
-                this.synth.systemExclusive(
-                    MIDIUtils.setGSEqualizerParameter(0, param.p, Math.round(v))
-                        .data
+                sendMIDIMessages(
+                    this.synth,
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "GS Equalizer Param",
+                        parameter: param.p,
+                        value: Math.round(v)
+                    })
                 );
                 if (isLocked) {
                     this.synth.setSystemParameter("gsEqualizerLock", true);
@@ -144,15 +149,16 @@ export function createGSEqualizerController(
             if (isLocked) {
                 midiChannel.lockMIDIParameter("eqEnabled", false);
             }
-            for (const message of MIDIUtils.setChannelMIDIParameter(
-                0,
-                ch,
-                "gs",
-                "eqEnabled",
-                !button.classList.contains("red")
-            )) {
-                this.synth.systemExclusive(message.data, channel - ch);
-            }
+            sendMIDIMessages(
+                this.synth,
+                MIDIUtils.fromAnalyzedMessage({
+                    type: "Channel MIDI Param",
+                    channel: ch,
+                    parameter: "eqEnabled",
+                    value: !button.classList.contains("red")
+                }),
+                channel - ch
+            );
             if (isLocked) {
                 midiChannel.lockMIDIParameter("eqEnabled", true);
             }

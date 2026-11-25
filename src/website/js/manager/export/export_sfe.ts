@@ -107,6 +107,8 @@ export function exportAndSaveSFe(this: Manager) {
                             writeEmbeddedSoundBank: true,
                             sequencerID: 0,
                             rf64: false,
+                            compressionAction: "keep",
+                            compressionQuality: 1,
                             software: "SpessaSynth",
                             progressFunction: (p) => {
                                 progressDiv.style.width = `${p * 100}%`;

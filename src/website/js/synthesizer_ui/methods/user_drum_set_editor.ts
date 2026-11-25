@@ -3,12 +3,14 @@ import { Ut } from "../../utils/other.ts";
 import type { Synthesizer } from "../../utils/synthesizer.ts";
 import type { LocaleManager } from "../../manager/locale_manager.ts";
 import {
+    type AnalyzedMessage,
     DrumParameterUtils,
     type MIDIPatch,
     MIDIUtils,
     type UserDrumSetParameter
 } from "spessasynth_core";
 import { Selector } from "./synthui_selector.ts";
+import { sendMIDIMessages } from "./send_midi_messages.ts";
 
 const DRUM_SET_COUNT = 2;
 const FIRST_USER_DRUM = 64;
@@ -457,14 +459,15 @@ export class UserDrumSetEditor {
             this.synth.setSystemParameter("userDrumLock", false);
         }
 
-        this.synth.systemExclusive(
-            MIDIUtils.setUserDrumParameter(
-                0,
+        sendMIDIMessages(
+            this.synth,
+            MIDIUtils.fromAnalyzedMessage({
+                type: "User Drum Setup",
                 drumSet,
                 midiNote,
                 parameter,
                 value
-            ).data
+            } as AnalyzedMessage.UserDrumSetup)
         );
 
         for (const channel of this.synth.midiChannels.filter(

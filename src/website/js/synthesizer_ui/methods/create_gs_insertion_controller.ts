@@ -5,7 +5,8 @@ import {
 import { Meter } from "./synthui_meter.ts";
 import { LOCALE_PATH, SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
-import { type GSInsertionParameterMessage, MIDIUtils } from "spessasynth_core";
+import { type AnalyzedMessage, MIDIUtils } from "spessasynth_core";
+import { sendMIDIMessages } from "./send_midi_messages.ts";
 
 export function createGSInsertionController(
     this: SynthesizerUI
@@ -13,14 +14,19 @@ export function createGSInsertionController(
     const insertionEffects = gsInsertionEffectData;
 
     const send = (
-        parameter: GSInsertionParameterMessage["parameter"],
+        parameter: AnalyzedMessage.GSInsertionParam["parameter"],
         value: number | boolean
     ) => {
         if (this.insertionLock) {
             this.synth.setSystemParameter("gsInsertionLock", false);
         }
-        this.synth.systemExclusive(
-            MIDIUtils.setGSInsertionParameter(0, parameter, value).data
+        sendMIDIMessages(
+            this.synth,
+            MIDIUtils.fromAnalyzedMessage({
+                type: "GS Insertion Param",
+                parameter,
+                value
+            } as AnalyzedMessage.GSInsertionParam)
         );
         if (this.insertionLock) {
             this.synth.setSystemParameter("gsInsertionLock", true);
@@ -257,15 +263,16 @@ export function createGSInsertionController(
                     false
                 );
             }
-            for (const message of MIDIUtils.setChannelMIDIParameter(
-                0,
-                ch,
-                "gs",
-                "efxAssign",
-                isFX
-            )) {
-                this.synth.systemExclusive(message.data, offset);
-            }
+            sendMIDIMessages(
+                this.synth,
+                MIDIUtils.fromAnalyzedMessage({
+                    type: "Channel MIDI Param",
+                    channel: ch,
+                    parameter: "efxAssign",
+                    value: isFX
+                }),
+                offset
+            );
             if (this.insertionLock) {
                 this.synth.midiChannels[channelNumber].lockMIDIParameter(
                     "efxAssign",

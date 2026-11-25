@@ -100,12 +100,9 @@ export class ProgramTracker {
     public updateUsedFromMIDI(midi: BasicMIDI) {
         this.usedChannels.clear();
         this.usedParts.clear();
-        for (const track of midi.tracks) {
-            const offset = midi.portChannelOffsetMap[track.port] ?? 0;
-            for (const channel of track.channels) {
-                this.usedParts.add(channel);
-                this.usedChannels.add(channel + offset);
-            }
+        for (const channel of midi.usedChannels) {
+            this.usedChannels.add(channel);
+            this.usedParts.add(channel % 16);
         }
     }
 

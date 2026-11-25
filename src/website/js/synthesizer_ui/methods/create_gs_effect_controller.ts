@@ -8,6 +8,7 @@ import { Meter } from "./synthui_meter.ts";
 import { LOCALE_PATH, SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import type { MIDIMessage } from "spessasynth_core";
+import { sendMIDIMessages } from "./send_midi_messages.ts";
 
 export function createGSEffectController<
     K extends GSDelayParams | GSChorusParams | GSReverbParams
@@ -15,7 +16,7 @@ export function createGSEffectController<
     this: SynthesizerUI,
     data: GSParamType<K>,
     path: string,
-    getMessage: (parameter: K | "macro", value: number) => MIDIMessage
+    getMessage: (parameter: K | "macro", value: number) => MIDIMessage[]
 ): Record<K, Meter> & {
     wrapper: HTMLElement;
     macro: HTMLSelectElement;
@@ -68,7 +69,7 @@ export function createGSEffectController<
         if (isEffectLocked) {
             this.synth.setSystemParameter(data.lockName, false);
         }
-        this.synth.systemExclusive(getMessage(parameter, value).data);
+        sendMIDIMessages(this.synth, getMessage(parameter, value));
         if (isEffectLocked) {
             this.synth.setSystemParameter(data.lockName, true);
         }

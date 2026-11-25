@@ -329,7 +329,11 @@ export function _exportRMIDI(this: Manager) {
                             bankFormat === "sfe"
                                 ? {
                                       ...common,
-                                      format: "sfe"
+                                      format: "sfe",
+                                      compressionQuality: quality,
+                                      compressionAction: compressed
+                                          ? "compress"
+                                          : "keep"
                                   }
                                 : {
                                       ...common,

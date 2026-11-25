@@ -8,6 +8,7 @@ import { Meter } from "./synthui_meter.ts";
 import { LOCALE_PATH, type SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import type { MIDIMessage, XGVariationConnection } from "spessasynth_core";
+import { sendMIDIMessages } from "./send_midi_messages.ts";
 import { ProgramTracker } from "../../renderer/base/program_tracker.ts";
 
 /**
@@ -44,7 +45,7 @@ export function createXGEffectController(
         parameter: XGParameter | "connection",
         value: number | XGVariationConnection,
         insertionNumber: number
-    ) => MIDIMessage
+    ) => MIDIMessage[]
 ): XGController {
     let isLocked = false;
     let isSystemConnection = false;
@@ -56,8 +57,9 @@ export function createXGEffectController(
         if (isLocked) {
             this.synth.setSystemParameter(data.lockName, false);
         }
-        this.synth.systemExclusive(
-            getMessage(parameter, value, insertionNumber).data
+        sendMIDIMessages(
+            this.synth,
+            getMessage(parameter, value, insertionNumber)
         );
         if (isLocked) {
             this.synth.setSystemParameter(data.lockName, true);
