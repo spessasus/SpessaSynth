@@ -1245,6 +1245,7 @@ export class SynthesizerUI {
                         }
                     }
                     fx.insertion.effectSelector.value = targetEffect.toString();
+                    fx.insertion.updateEffectDescription(targetEffect);
                     this.renderer.efxText =
                         gsInsertionEffectData.find(
                             (fx) => fx.type === targetEffect
