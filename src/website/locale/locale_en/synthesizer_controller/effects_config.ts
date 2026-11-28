@@ -91,7 +91,7 @@ export const effectsConfig = {
             title: "Character: ",
             description:
                 "Character: This parameter selects the type of reverb. 0–5 are reverb effects," +
-                " and 6 and 7 are delay effects."
+                " 6 and 7 are delay effects, and 8 is the Spessa 1 reverb."
         },
 
         time: {

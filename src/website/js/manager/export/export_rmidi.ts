@@ -111,6 +111,8 @@ export function _exportRMIDI(this: Manager) {
                     "sfe-hint": "1"
                 }
             },
+            // We keep compression on by default for SFe too, to match SF2 in the same dialog.
+            // This makes converted tracker modules lossy unless it's switched off.
             {
                 type: "toggle",
                 translatePathTitle: path + "compress",
@@ -319,6 +321,10 @@ export function _exportRMIDI(this: Manager) {
                             software: "SpessaSynth",
                             bankOffset,
                             correctBankOffset: adjust,
+                            compressionQuality: quality,
+                            compressionAction: compressed
+                                ? ("compress" as const)
+                                : ("keep" as const),
                             progressFunction: (p: number) => {
                                 message.textContent = modifyingSoundFont;
                                 progressDiv.style.width = `${p * 100}%`;
@@ -334,10 +340,6 @@ export function _exportRMIDI(this: Manager) {
                                 : {
                                       ...common,
                                       format: "sf2",
-                                      compressionQuality: quality,
-                                      compressionAction: compressed
-                                          ? "compress"
-                                          : "keep",
                                       writeDefaultModulators: true,
                                       writeExtendedLimits: true
                                   }
@@ -372,25 +374,13 @@ export function _exportRMIDI(this: Manager) {
     getEl("input[name='adjust']").checked =
         mid.embeddedSoundBankSize === undefined;
 
-    // Compression only applies to SF2, hide it and show the hint for SFe
+    // Show the hint for SFe
     const formatSelect = n.div.querySelector<HTMLSelectElement>(
         "select[bank-format]"
     )!;
     const sfeOnlyHint = getEl("p[sfe-hint]");
-    const sf2Only = [
-        getEl("input[compress-toggle='1']").closest<HTMLElement>(
-            ".notification_switch_wrapper"
-        )!,
-        getEl("input[type='range']").closest<HTMLElement>(
-            ".notification_slider_wrapper"
-        )!
-    ];
     const updateFormat = () => {
-        const sfe = formatSelect.value === "sfe";
-        sfeOnlyHint.style.display = sfe ? "" : "none";
-        for (const el of sf2Only) {
-            el.style.display = sfe ? "none" : "";
-        }
+        sfeOnlyHint.style.display = formatSelect.value === "sfe" ? "" : "none";
     };
     formatSelect.value = embeddedIsSFe ? "sfe" : "sf2";
     formatSelect.addEventListener("change", updateFormat);

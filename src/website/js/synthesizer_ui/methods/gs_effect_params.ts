@@ -83,7 +83,7 @@ export interface GSParamType<K extends string> {
 }
 export const gsReverbEffectData: GSParamType<GSReverbParams> = {
     params: [
-        { p: "character", r: { min: 0, max: 7 } },
+        { p: "character", r: { min: 0, max: 8 } },
         { p: "time" },
         { p: "delayFeedback" },
         // 37 not 36
@@ -101,7 +101,8 @@ export const gsReverbEffectData: GSParamType<GSReverbParams> = {
         "Hall2",
         "Plate",
         "Delay",
-        "PanningDelay"
+        "PanningDelay",
+        "Spessa 1"
     ]
 };
 export const gsChorusEffectData: GSParamType<GSChorusParams> = {

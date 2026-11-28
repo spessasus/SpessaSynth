@@ -10,6 +10,7 @@ import {
     type BasicSoundBank,
     SoundBankLoader
 } from "spessasynth_core";
+import { applySampleAction } from "./utils/apply_sample_action.ts";
 import { showOutOfMemoryWarning } from "./utils/show_out_of_memory_warning.ts";
 
 type writeSFeOptions =
@@ -42,6 +43,13 @@ export async function writeSFe(
         sf.trim(mid.getUsedProgramsAndKeys(sf));
     }
 
+    await applySampleAction(
+        sf,
+        options.compressionAction ?? "keep",
+        options.compressionQuality ?? 0.5,
+        options.progressFunction
+    );
+
     const b = sf.writeSFe(options);
     return {
         binary: b,
@@ -71,6 +79,24 @@ export function exportAndSaveSFe(this: Manager) {
                 }
             },
             {
+                type: "toggle",
+                translatePathTitle:
+                    "locale.exportFile.formats.formats.soundfont.options.compress",
+                attributes: {
+                    "compress-toggle": "1"
+                }
+            },
+            {
+                type: "range",
+                translatePathTitle:
+                    "locale.exportFile.formats.formats.soundfont.options.quality",
+                attributes: {
+                    min: "0",
+                    max: "10",
+                    value: "5"
+                }
+            },
+            {
                 type: "button",
                 textContent: this.localeManager.getLocaleString(
                     path + "confirm"
@@ -82,6 +108,15 @@ export function exportAndSaveSFe(this: Manager) {
                     const trimmed = n.div.querySelector<HTMLInputElement>(
                         "input[trim-toggle='1']"
                     )!.checked;
+                    const compressed = n.div.querySelector<HTMLInputElement>(
+                        "input[compress-toggle='1']"
+                    )!.checked;
+                    const quality =
+                        Number.parseInt(
+                            n.div.querySelector<HTMLInputElement>(
+                                "input[type='range']"
+                            )!.value
+                        ) / 10;
                     closeNotification(n.id);
                     console.group("%cExporting SFe...", consoleColors.info);
                     const exportingMessage = this.localeManager.getLocaleString(
@@ -104,6 +139,8 @@ export function exportAndSaveSFe(this: Manager) {
                         exported = await writeSFe.call(this, {
                             bankID: this.soundBankID,
                             trim: trimmed,
+                            compressionAction: compressed ? "compress" : "keep",
+                            compressionQuality: quality,
                             writeEmbeddedSoundBank: true,
                             sequencerID: 0,
                             rf64: false,
