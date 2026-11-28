@@ -118,13 +118,13 @@ export function createGSInsertionController(
     // Effect description
     const effectDescription = document.createElement("p");
     effectDescription.classList.add("effect_description");
-    const updateEffectDescription = () => {
-        const v = Number.parseInt(effectSelector.value);
+    const updateEffectDescription = (type?: number) => {
+        const v = type ?? Number.parseInt(effectSelector.value);
         const effect = insertionEffects.find((fx) => fx.type === v);
         effectDescription.textContent = effect?.desc ?? "";
     };
     updateEffectDescription();
-    effectSelector.addEventListener("change", updateEffectDescription);
+    effectSelector.addEventListener("change", () => updateEffectDescription());
     wrapper.append(effectDescription);
 
     // Effect sends
@@ -320,6 +320,7 @@ export function createGSInsertionController(
         delay,
         efxAssignButtons,
         addNewChannel,
+        updateEffectDescription,
         toggleLock,
         effects: params
     };

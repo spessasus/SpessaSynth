@@ -55,6 +55,7 @@ export interface GSInsertionController {
     chorus: Meter;
     reverb: Meter;
     addNewChannel: () => unknown;
+    updateEffectDescription: (type?: number) => unknown;
     efxAssignButtons: HTMLDivElement[];
     /**
      * Map<insertion type, {controllerWrapper: the wrapper of all the meters, controllers: Map<parameter address, Meter for that parameter>}>
