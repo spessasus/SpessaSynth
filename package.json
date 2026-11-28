@@ -20,18 +20,18 @@
     "devDependencies": {
         "@chialab/esbuild-plugin-meta-url": "^0.19.2",
         "@eslint/js": "^10.0.1",
-        "@types/node": "^26.6.5",
+        "@types/node": "^26.6.11",
         "esbuild": "^0.28.2",
-        "eslint": "^10.15.0",
-        "eslint-config-prettier": "^10.1.8",
+        "eslint": "^10.16.0",
+        "eslint-config-prettier": "^10.1.9",
         "eslint-plugin-unicorn": "^64.0.0",
         "globals": "^17.14.0",
         "husky": "^9.1.7",
-        "lint-staged": "^17.6.0",
+        "lint-staged": "^17.6.3",
         "prettier": "^3.10.1",
-        "skia-canvas": "^4.0.0",
+        "skia-canvas": "^4.0.1",
         "typescript": "^6.0.3",
-        "typescript-eslint": "^8.72.1",
+        "typescript-eslint": "^8.74.0",
         "typescript7": "npm:typescript@^7.0.2"
     },
     "lint-staged": {
@@ -44,7 +44,7 @@
     "dependencies": {
         "fflate": "^0.8.3",
         "jszip": "^3.10.2",
-        "mediabunny": "^1.66.1",
+        "mediabunny": "^1.66.5",
         "spessasynth_core": "latest",
         "spessasynth_lib": "latest",
         "wasm-media-encoders": "^0.7.0"

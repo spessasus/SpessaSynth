@@ -1,0 +1,4 @@
+rules:
+    # "./" works everywhere
+    self-repository:
+        disable: true
