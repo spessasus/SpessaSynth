@@ -12,6 +12,70 @@ import { Selector } from "./synthui_selector.ts";
 
 const DRUM_SET_COUNT = 2;
 const FIRST_USER_DRUM = 64;
+
+const GS_DRUM_NAMES: Readonly<Record<number, string>> = {
+    27: "High Q",
+    28: "Slap",
+    29: "Scratch Push",
+    30: "Scratch Pull",
+    31: "Sticks",
+    32: "Square Click",
+    33: "Metronome Click",
+    34: "Metronome Bell",
+    35: "Kick 2",
+    36: "Kick 1",
+    37: "Side Stick",
+    38: "Snare 1",
+    39: "Hand Clap",
+    40: "Snare 2",
+    41: "Low Tom 2",
+    42: "Closed Hi-Hat 1",
+    43: "Low Tom 1",
+    44: "Pedal Hi-Hat",
+    45: "Mid Tom 2",
+    46: "Open Hi-Hat 1",
+    47: "Mid Tom 1",
+    48: "High Tom 2",
+    49: "Crash Cymbal 1",
+    50: "High Tom 1",
+    51: "Ride Cymbal 1",
+    52: "Chinese Cymbal",
+    53: "Ride Bell",
+    54: "Tambourine",
+    55: "Splash Cymbal",
+    56: "Cowbell",
+    57: "Crash Cymbal 2",
+    58: "Vibraslap",
+    59: "Ride Cymbal 2",
+    60: "Hi Bongo",
+    61: "Low Bongo",
+    62: "Mute Hi Conga",
+    63: "Open Hi Conga",
+    64: "Low Conga",
+    65: "High Timbale",
+    66: "Low Timbale",
+    67: "High Agogo",
+    68: "Low Agogo",
+    69: "Cabasa",
+    70: "Maracas",
+    71: "Short Whistle",
+    72: "Long Whistle",
+    73: "Short Guiro",
+    74: "Long Guiro",
+    75: "Claves",
+    76: "Hi Wood Block",
+    77: "Low Wood Block",
+    78: "Mute Cuica",
+    79: "Open Cuica",
+    80: "Mute Triangle",
+    81: "Open Triangle",
+    82: "Shaker",
+    83: "Jingle Bell",
+    84: "Belltree",
+    85: "Castanets",
+    86: "Mute Surdo",
+    87: "Open Surdo"
+};
 const TABLE_CELLS = [
     "key",
     "preset",
@@ -60,6 +124,7 @@ export class UserDrumSetEditor {
     private readonly path;
     private isLocked = false;
     private showOnlyChanged = false;
+    private showAdditionalValues = false;
     /**
      * UserDrumdata[drumSet][midiNote]
      * @private
@@ -150,6 +215,28 @@ export class UserDrumSetEditor {
             });
             controlRow.append(showOnlyChanged);
 
+            // Show additional (unlabeled) values
+            const showAdditionalValues = document.createElement("button");
+            showAdditionalValues.classList.add("synthui_button");
+            this.locale.bindObjectProperty(
+                showAdditionalValues,
+                "textContent",
+                path + "showAdditionalValues.title"
+            );
+            this.locale.bindTooltip(
+                showAdditionalValues,
+                path + "showAdditionalValues.description"
+            );
+            showAdditionalValues.addEventListener("click", () => {
+                this.showAdditionalValues = !this.showAdditionalValues;
+                showAdditionalValues.classList.toggle(
+                    "enabled",
+                    this.showAdditionalValues
+                );
+                this.updateVisibility();
+            });
+            controlRow.append(showAdditionalValues);
+
             // Drum Set Selector
             this.drumSetSelector = document.createElement("select");
             this.drumSetSelector.classList.add("synthui_button");
@@ -204,6 +291,7 @@ export class UserDrumSetEditor {
         }
 
         this.selectDrum(0);
+        this.updateVisibility();
         // Set up change listener
         this.synth.eventHandler.addEvent(
             "userDrumSetChange",
@@ -328,7 +416,11 @@ export class UserDrumSetEditor {
         const row = document.createElement("tr");
 
         const keyNum = document.createElement("td");
-        keyNum.textContent = midiNote.toString();
+        const drumName = GS_DRUM_NAMES[midiNote];
+        keyNum.textContent =
+            drumName === undefined
+                ? midiNote.toString()
+                : `${drumName} (${midiNote})`;
         row.append(keyNum);
 
         // Patch selector
@@ -553,17 +645,14 @@ export class UserDrumSetEditor {
     }
 
     private updateVisibility() {
-        if (this.showOnlyChanged) {
-            for (const drumSet of this.drumSets) {
-                for (const key of drumSet.keys) {
-                    Ut.toggle(key.row, key.changed);
-                }
-            }
-        } else {
-            for (const drumSet of this.drumSets) {
-                for (const key of drumSet.keys) {
-                    Ut.show(key.row);
-                }
+        for (const drumSet of this.drumSets) {
+            for (let midiNote = 0; midiNote < drumSet.keys.length; midiNote++) {
+                const key = drumSet.keys[midiNote];
+                const isChangedVisible = !this.showOnlyChanged || key.changed;
+                const isAdditionalVisible =
+                    this.showAdditionalValues ||
+                    GS_DRUM_NAMES[midiNote] !== undefined;
+                Ut.toggle(key.row, isChangedVisible && isAdditionalVisible);
             }
         }
     }
