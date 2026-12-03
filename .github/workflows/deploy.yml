@@ -14,8 +14,6 @@ on:
 
 permissions:
     contents: read
-    pages: write
-    id-token: write
 
 concurrency:
     group: "pages"
@@ -24,29 +22,17 @@ concurrency:
 jobs:
     build:
         runs-on: ubuntu-latest
+        permissions:
+            contents: read
+            pages: read
         steps:
             - name: Checkout
-              uses: actions/checkout@v7
-
-            - name: Set up Node
-              uses: actions/setup-node@v7
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  node-version: 24
+                  persist-credentials: false
 
-            - name: Set up Go
-              uses: actions/setup-go@v7
-              with:
-                  go-version-file: src/executable/go.mod
-                  cache-dependency-path: src/executable/go.sum
-
-            - name: Show versions
-              run: |
-                  node -v
-                  npm -v
-                  go version
-
-            - name: Install dependencies
-              run: npm ci
+            - name: Setup
+              uses: ./.github/actions/setup
 
             - name: Build
               run: npm run build
@@ -56,11 +42,11 @@ jobs:
 
             - name: Setup Pages
               if: github.event_name != 'workflow_dispatch' || inputs.deploy
-              uses: actions/configure-pages@v6
+              uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
             - name: Upload artifact
               if: github.event_name != 'workflow_dispatch' || inputs.deploy
-              uses: actions/upload-pages-artifact@v5
+              uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
               with:
                   # Upload dist folder
                   path: "./dist"
@@ -68,6 +54,9 @@ jobs:
     deploy:
         needs: build
         if: github.event_name != 'workflow_dispatch' || inputs.deploy
+        permissions:
+            pages: write
+            id-token: write
         environment:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
@@ -75,4 +64,4 @@ jobs:
         steps:
             - name: Deploy to GitHub Pages
               id: deployment
-              uses: actions/deploy-pages@v5
+              uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

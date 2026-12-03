@@ -1,15 +1,31 @@
 version: 2
 updates:
     - package-ecosystem: "github-actions"
-      directory: "/"
+      # "/" only covers the workflows, the setup action has to be listed too
+      directories:
+          - "/"
+          - "/.github/actions/*"
       schedule:
           interval: "monthly"
+      cooldown:
+          default-days: 7
+      groups:
+          actions:
+              patterns:
+                  - "*"
     - package-ecosystem: "npm"
       directory: "/"
       schedule:
           interval: "monthly"
+      cooldown:
+          default-days: 7
       open-pull-requests-limit: 5
+      groups:
+          dev-dependencies:
+              dependency-type: "development"
     - package-ecosystem: "gomod"
       directory: "/src/executable"
       schedule:
           interval: "monthly"
+      cooldown:
+          default-days: 7

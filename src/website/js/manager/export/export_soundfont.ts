@@ -10,7 +10,7 @@ import {
     type BasicSoundBank,
     SoundBankLoader
 } from "spessasynth_core";
-import { encodeVorbis } from "./utils/encode_compressed_audio.ts";
+import { applySampleAction } from "./utils/apply_sample_action.ts";
 import { showOutOfMemoryWarning } from "./utils/show_out_of_memory_warning.ts";
 
 type writeSF2Options =
@@ -40,37 +40,12 @@ export async function writeSF2(
         sf.trim(mid.getUsedProgramsAndKeys(sf));
     }
 
-    const compressionFunction = (audioData: Float32Array, sampleRate: number) =>
-        encodeVorbis(audioData, sampleRate, options.compressionQuality);
-
-    switch (options.compressionAction) {
-        case "keep":
-        default: {
-            // No action
-            break;
-        }
-
-        case "compress": {
-            if (!compressionFunction) {
-                throw new Error(
-                    `Compression enabled but no compression function has been provided! This should not happen, pleas report the bug!`
-                );
-            }
-            await sf.setSampleFormat({
-                compressionFunction,
-                format: "compressed",
-                progressFunction: options.progressFunction
-            });
-            break;
-        }
-
-        case "decompress": {
-            await sf.setSampleFormat({
-                format: "pcm",
-                progressFunction: options.progressFunction
-            });
-        }
-    }
+    await applySampleAction(
+        sf,
+        options.compressionAction,
+        options.compressionQuality,
+        options.progressFunction
+    );
 
     const b = sf.writeSF2({
         ...options,

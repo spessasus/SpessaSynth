@@ -87,7 +87,7 @@ export const effectsConfig = {
             title: "Charakter: ",
             description:
                 "Charakter: Ten parametr wybiera typ pogłosu. Wartości 0–5 to efekty pogłosu, " +
-                "a 6 i 7 to efekty opóźnienia (delay)."
+                "6 i 7 to efekty opóźnienia (delay), a 8 to pogłos Spessa 1."
         },
 
         time: {
