@@ -456,6 +456,11 @@ export const effectsConfig = {
             description: "Show only the modified keys."
         },
 
+        showAdditionalValues: {
+            title: "Show Additional Values",
+            description: "Show keys that do not have a standard GS drum name."
+        },
+
         params: {
             key: {
                 title: "Key"
