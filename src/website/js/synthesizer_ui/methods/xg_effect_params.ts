@@ -89,7 +89,10 @@ export interface XGBlockData {
     hasConnection: boolean;
 }
 
-// Display tables, mirroring the XG DSP tables of spessasynth_core
+// Display tables of the XG specification, shown in the parameter controls.
+// Core has its own copies of the EQ frequencies, coarse delay offsets, room sizes and room scale.
+// A change to one of those tables there may need the same change here.
+// The karaoke delay and the LFO rate are formulas in core
 
 // Hz
 const FILTER_FREQUENCIES = [
@@ -98,15 +101,6 @@ const FILTER_FREQUENCIES = [
     900, 1000, 1100, 1200, 1400, 1600, 1800, 2000, 2200, 2500, 2800, 3200, 3600,
     4000, 4500, 5000, 5600, 6300, 7000, 8000, 9000, 10000, 11000, 12000, 14000,
     16000, 18000, 20000
-];
-
-// Initial/reverb delay (0.1 ms units)
-const DELAY_TABLE = [
-    1, 17, 32, 48, 64, 80, 95, 111, 127, 143, 158, 174, 190, 206, 221, 237, 253,
-    269, 284, 300, 316, 332, 347, 363, 379, 395, 410, 426, 442, 457, 473, 489,
-    505, 520, 536, 552, 568, 583, 599, 615, 631, 646, 662, 678, 694, 709, 725,
-    741, 757, 772, 788, 804, 819, 835, 851, 867, 882, 898, 914, 930, 945, 961,
-    977, 993
 ];
 
 // Modulation delay offset (0.1 ms units)
@@ -155,6 +149,7 @@ const ROOM_SCALE = [
 ];
 
 // LFO frequency coefficient words (3-bit exponent, 7-bit mantissa)
+// Core uses a plain curve for the sound, this only draws the number
 const LFO_RATE = [
     0, 8, 16, 24, 32, 40, 48, 56, 64, 72, 80, 88, 96, 104, 112, 120, 192, 196,
     200, 204, 208, 212, 216, 220, 224, 228, 232, 236, 240, 244, 248, 252, 320,
@@ -196,7 +191,9 @@ const XGDisplay = {
      */
     ms: (v: number) => `${(Math.round(v) / 10).toFixed(1)}ms`,
     /**
-     * Reverb time, table #4 of the XG specification.
+     * Reverb time, table #4 of the XG specification (0.3 to 30 s).
+     * The nominal times are shown on purpose, as the manuals use them.
+     * Core plays measured times that stop at 19 s, so the real decay can be shorter.
      */
     reverbTime: (v: number) => {
         const r = Math.round(v);
@@ -212,7 +209,10 @@ const XGDisplay = {
         }
         return `${s.toFixed(1)}s`;
     },
-    delay: (v: number) => XGDisplay.ms(lookup(DELAY_TABLE, v)),
+    /**
+     * Initial/reverb delay, 0.1 ms to 200 ms.
+     */
+    delay: (v: number) => XGDisplay.ms(1 + (Math.round(v) * 1999) / 127),
     delayOffset: (v: number) => XGDisplay.ms(lookup(DELAY_OFFSET, v)),
     karaokeDelay: (v: number) => XGDisplay.ms(lookup(KARAOKE_DELAY, v)),
     /**
@@ -291,11 +291,11 @@ const P = {
     lfoDepth: param("LFO Depth"),
     hpf: param("HPF Cutoff", 0, 52, XGDisplay.hpf),
     lpf: param("LPF Cutoff", 34, 60, XGDisplay.lpf),
-    eqLowFreq: param("EQ Low Frequency", 8, 40, XGDisplay.freq),
+    eqLowFreq: param("EQ Low Frequency", 4, 40, XGDisplay.freq),
     eqLowGain: param("EQ Low Gain", 52, 76, XGDisplay.gain),
     eqHighFreq: param("EQ High Frequency", 28, 58, XGDisplay.freq),
     eqHighGain: param("EQ High Gain", 52, 76, XGDisplay.gain),
-    eqMidFreq: param("EQ Mid Frequency", 28, 54, XGDisplay.freq),
+    eqMidFreq: param("EQ Mid Frequency", 14, 54, XGDisplay.freq),
     eqMidGain: param("EQ Mid Gain", 52, 76, XGDisplay.gain),
     eqMidWidth: param("EQ Mid Width", 10, 120, XGDisplay.q),
     lfoPhase: param("LFO Phase Difference", 4, 124, XGDisplay.phase),
@@ -327,6 +327,15 @@ const DELAY_EQ: (ParamMaker | undefined)[] = [
 ];
 
 /**
+ * The mid band of the modulation EQ (params 11-13 in the spec).
+ */
+const MOD_MID_EQ: (ParamMaker | undefined)[] = [
+    P.eqMidFreq,
+    P.eqMidGain,
+    P.eqMidWidth
+];
+
+/**
  * The modulation EQ (params 6-9 in the spec).
  */
 const MOD_EQ: (ParamMaker | undefined)[] = [
@@ -349,9 +358,9 @@ const LAYOUTS = {
         undefined,
         P.dryWet,
         param("Rev Delay", 0, 63, XGDisplay.delay),
-        param("Density", 0, 3),
+        param("Density", 0, 4),
         param("Er/Rev Balance", 1, 127, XGDisplay.erRevBalance),
-        undefined,
+        P.highDamp,
         P.feedback
     ],
     roomReverb: [
@@ -366,9 +375,9 @@ const LAYOUTS = {
         param("Wall Vary", 0, 30),
         P.dryWet,
         param("Rev Delay", 0, 63, XGDisplay.delay),
-        param("Density", 0, 3),
+        param("Density", 0, 4),
         param("Er/Rev Balance", 1, 127, XGDisplay.erRevBalance),
-        undefined,
+        P.highDamp,
         P.feedback
     ],
     chorus: [
@@ -379,9 +388,7 @@ const LAYOUTS = {
         undefined,
         ...MOD_EQ,
         P.dryWet,
-        undefined,
-        undefined,
-        undefined,
+        ...MOD_MID_EQ,
         undefined,
         P.inputMode
     ],
@@ -389,20 +396,18 @@ const LAYOUTS = {
         P.lfoFreq,
         P.lfoDepth,
         P.feedback,
-        param("Delay Offset", 0, 63, XGDisplay.delayOffset),
+        param("Delay Offset", 0, 127, XGDisplay.delayOffset),
         undefined,
         ...MOD_EQ,
         P.dryWet,
-        undefined,
-        undefined,
-        undefined,
+        ...MOD_MID_EQ,
         P.lfoPhase
     ],
     delayLCR: [
-        P.delayTime("Lch Delay", 7150),
-        P.delayTime("Rch Delay", 7150),
-        P.delayTime("Cch Delay", 7150),
-        P.delayTime("Feedback Delay", 7150),
+        P.delayTime("Lch Delay", 14_860),
+        P.delayTime("Rch Delay", 14_860),
+        P.delayTime("Cch Delay", 14_860),
+        P.delayTime("Feedback Delay", 14_860),
         P.feedback,
         param("Cch Level"),
         P.highDamp,
@@ -414,10 +419,10 @@ const LAYOUTS = {
         ...DELAY_EQ
     ],
     delayLR: [
-        P.delayTime("Lch Delay", 7150),
-        P.delayTime("Rch Delay", 7150),
-        P.delayTime("Feedback Delay 1", 7150),
-        P.delayTime("Feedback Delay 2", 7150),
+        P.delayTime("Lch Delay", 14_860),
+        P.delayTime("Rch Delay", 14_860),
+        P.delayTime("Feedback Delay 1", 14_860),
+        P.delayTime("Feedback Delay 2", 14_860),
         P.feedback,
         P.highDamp,
         undefined,
@@ -429,13 +434,13 @@ const LAYOUTS = {
         ...DELAY_EQ
     ],
     echo: [
-        P.delayTime("Lch Delay 1", 3550),
+        P.delayTime("Lch Delay 1", 7430),
         param("Lch Feedback Level", 1, 127, XGDisplay.signed),
-        P.delayTime("Rch Delay 1", 3550),
+        P.delayTime("Rch Delay 1", 7430),
         param("Rch Feedback Level", 1, 127, XGDisplay.signed),
         P.highDamp,
-        P.delayTime("Lch Delay 2", 3550),
-        P.delayTime("Rch Delay 2", 3550),
+        P.delayTime("Lch Delay 2", 7430),
+        P.delayTime("Rch Delay 2", 7430),
         param("Delay 2 Level"),
         undefined,
         P.dryWet,
@@ -444,8 +449,8 @@ const LAYOUTS = {
         ...DELAY_EQ
     ],
     crossDelay: [
-        P.delayTime("L→R Delay", 3550),
-        P.delayTime("R→L Delay", 3550),
+        P.delayTime("L→R Delay", 7430),
+        P.delayTime("R→L Delay", 7430),
         P.feedback,
         param("Input Select", 0, 2, XGDisplay.list(["L", "R", "L&R"])),
         P.highDamp,
@@ -474,7 +479,7 @@ const LAYOUTS = {
         ),
         param("Room Size", 0, 44, XGDisplay.roomSize),
         param("Diffusion", 0, 10),
-        param("Initial Delay", 0, 63, XGDisplay.delay),
+        param("Initial Delay", 0, 127, XGDisplay.delay),
         P.feedback,
         P.hpf,
         P.lpf,
@@ -489,7 +494,7 @@ const LAYOUTS = {
         param("Type", 0, 1, XGDisplay.list(["Type A", "Type B"])),
         param("Room Size", 0, 44, XGDisplay.roomSize),
         param("Diffusion", 0, 10),
-        param("Initial Delay", 0, 63, XGDisplay.delay),
+        param("Initial Delay", 0, 127, XGDisplay.delay),
         P.feedback,
         P.hpf,
         P.lpf,
@@ -510,8 +515,7 @@ const LAYOUTS = {
         undefined,
         undefined,
         undefined,
-        P.dryWet,
-        param("Density", 0, 3)
+        P.dryWet
     ],
     symphonic: [
         P.lfoFreq,
@@ -520,7 +524,8 @@ const LAYOUTS = {
         undefined,
         undefined,
         ...MOD_EQ,
-        P.dryWet
+        P.dryWet,
+        ...MOD_MID_EQ
     ],
     rotary: [
         P.lfoFreq,
@@ -529,7 +534,8 @@ const LAYOUTS = {
         undefined,
         undefined,
         ...MOD_EQ,
-        P.dryWet
+        P.dryWet,
+        ...MOD_MID_EQ
     ],
     tremolo: [
         P.lfoFreq,
@@ -539,9 +545,7 @@ const LAYOUTS = {
         undefined,
         ...MOD_EQ,
         undefined,
-        undefined,
-        undefined,
-        undefined,
+        ...MOD_MID_EQ,
         P.lfoPhase,
         P.inputMode
     ],
@@ -556,7 +560,9 @@ const LAYOUTS = {
             XGDisplay.list(["L↔R", "L→R", "L←R", "L Turn", "R Turn", "L/R"])
         ),
         undefined,
-        ...MOD_EQ
+        ...MOD_EQ,
+        undefined,
+        ...MOD_MID_EQ
     ],
     phaser1: [
         P.lfoFreq,
@@ -566,7 +572,8 @@ const LAYOUTS = {
         undefined,
         ...MOD_EQ,
         P.dryWet,
-        param("Stage", 6, 10)
+        param("Stage", 4, 12),
+        param("Diffusion", 0, 1, XGDisplay.list(["Mono", "Stereo"]))
     ],
     phaser2: [
         P.lfoFreq,
@@ -576,7 +583,7 @@ const LAYOUTS = {
         undefined,
         ...MOD_EQ,
         P.dryWet,
-        param("Stage", 3, 5),
+        param("Stage", 3, 6),
         undefined,
         P.lfoPhase
     ],
@@ -617,8 +624,16 @@ const LAYOUTS = {
         P.eqMidGain,
         P.eqMidWidth,
         param("EQ High Gain", 52, 76, XGDisplay.gain),
-        P.eqLowFreq,
-        P.eqHighFreq
+        param("EQ Low Frequency", 8, 40, XGDisplay.freq),
+        P.eqHighFreq,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        P.inputMode
     ],
     twoBandEQ: [P.eqLowFreq, P.eqLowGain, P.eqHighFreq, P.eqHighGain],
     autoWah: [
@@ -628,7 +643,8 @@ const LAYOUTS = {
         param("Resonance", 10, 120, XGDisplay.q),
         undefined,
         ...MOD_EQ,
-        P.dryWet
+        P.dryWet,
+        param("Drive")
     ]
 } satisfies Record<string, (ParamMaker | undefined)[]>;
 
@@ -640,20 +656,20 @@ type Layout = keyof typeof LAYOUTS;
 // prettier-ignore
 const ALL_TYPES: [number, string, Layout | undefined, number[]][] = [
     [0x00_00, "No Effect", undefined, []],
-    [0x01_00, "Hall 1", "reverb", [18, 10, 8, 13, 49, 0, 0, 0, 0, 40, 0, 3, 50, 8, 64, 0]],
+    [0x01_00, "Hall 1", "reverb", [18, 10, 8, 13, 49, 0, 0, 0, 0, 40, 0, 4, 50, 8, 64, 0]],
     [0x01_01, "Hall 2", "reverb", [25, 10, 28, 6, 46, 0, 0, 0, 0, 40, 13, 3, 74, 7, 64, 0]],
-    [0x01_06, "Hall M", "reverb", [18, 10, 8, 13, 49, 0, 0, 0, 0, 40, 0, 3, 50, 8, 64, 0]],
-    [0x01_07, "Hall L", "reverb", [25, 10, 28, 6, 46, 0, 0, 0, 0, 40, 13, 3, 74, 7, 64, 0]],
+    [0x01_06, "Hall M", "reverb", [18, 10, 8, 13, 49, 0, 0, 0, 0, 40, 0, 4, 50, 8, 64, 0]],
+    [0x01_07, "Hall L", "reverb", [18, 10, 28, 6, 46, 0, 0, 0, 0, 40, 13, 3, 74, 7, 64, 0]],
     [0x02_00, "Room 1", "reverb", [5, 10, 16, 4, 49, 0, 0, 0, 0, 40, 5, 3, 64, 8, 64, 0]],
-    [0x02_01, "Room 2", "reverb", [12, 10, 5, 4, 38, 0, 0, 0, 0, 40, 0, 3, 50, 8, 64, 0]],
-    [0x02_02, "Room 3", "reverb", [9, 10, 47, 5, 36, 0, 0, 0, 0, 40, 0, 3, 60, 8, 64, 0]],
-    [0x02_05, "Room S", "reverb", [12, 10, 5, 4, 38, 0, 0, 0, 0, 40, 0, 3, 50, 8, 64, 0]],
-    [0x02_06, "Room M", "reverb", [5, 10, 16, 4, 49, 0, 0, 0, 0, 40, 5, 3, 64, 8, 64, 0]],
-    [0x02_07, "Room L", "reverb", [9, 10, 47, 5, 36, 0, 0, 0, 0, 40, 0, 3, 60, 8, 64, 0]],
+    [0x02_01, "Room 2", "reverb", [12, 10, 5, 4, 38, 0, 0, 0, 0, 40, 0, 4, 50, 8, 64, 0]],
+    [0x02_02, "Room 3", "reverb", [9, 10, 47, 5, 36, 0, 0, 0, 0, 40, 0, 4, 60, 8, 64, 0]],
+    [0x02_05, "Room S", "reverb", [11, 10, 5, 4, 38, 0, 0, 0, 0, 40, 0, 4, 50, 8, 64, 0]],
+    [0x02_06, "Room M", "reverb", [13, 10, 16, 4, 49, 0, 0, 0, 0, 40, 5, 3, 64, 8, 64, 0]],
+    [0x02_07, "Room L", "reverb", [15, 10, 47, 5, 36, 0, 0, 0, 0, 40, 0, 4, 60, 8, 64, 0]],
     [0x03_00, "Stage 1", "reverb", [19, 10, 16, 7, 54, 0, 0, 0, 0, 40, 0, 3, 64, 6, 64, 0]],
     [0x03_01, "Stage 2", "reverb", [11, 10, 16, 7, 51, 0, 0, 0, 0, 40, 2, 2, 64, 6, 64, 0]],
     [0x04_00, "Plate", "reverb", [25, 10, 6, 8, 49, 0, 0, 0, 0, 40, 2, 3, 64, 5, 64, 0]],
-    [0x04_07, "GM Plate", "reverb", [25, 10, 6, 8, 49, 0, 0, 0, 0, 40, 2, 3, 64, 5, 64, 0]],
+    [0x04_07, "GM Plate", "reverb", [13, 10, 6, 8, 49, 0, 0, 0, 0, 40, 2, 3, 64, 5, 64, 0]],
     [0x05_00, "Delay L,C,R", "delayLCR", [3333, 1667, 5000, 5000, 74, 100, 10, 0, 0, 32, 0, 60, 28, 64, 46, 64]],
     [0x06_00, "Delay L,R", "delayLR", [2500, 3750, 3752, 3750, 87, 10, 0, 0, 0, 32, 0, 60, 28, 64, 46, 64]],
     [0x07_00, "Echo", "echo", [1700, 80, 1780, 80, 10, 1700, 1780, 0, 0, 40, 0, 60, 28, 64, 46, 64]],
@@ -662,9 +678,10 @@ const ALL_TYPES: [number, string, Layout | undefined, number[]][] = [
     [0x09_01, "Early Ref 2", "earlyReflection", [2, 7, 10, 16, 64, 3, 46, 0, 0, 32, 5, 2, 10, 0, 0, 0]],
     [0x0a_00, "Gate Reverb", "gateReverb", [0, 15, 6, 2, 64, 0, 44, 0, 0, 32, 4, 3, 10, 0, 0, 0]],
     [0x0b_00, "Reverse Gate", "gateReverb", [1, 19, 8, 3, 64, 0, 47, 0, 0, 32, 6, 3, 10, 0, 0, 0]],
-    [0x10_00, "White Room", "roomReverb", [9, 5, 11, 0, 46, 30, 50, 70, 7, 40, 34, 3, 64, 7, 64, 0]],
-    [0x11_00, "Tunnel", "roomReverb", [48, 6, 19, 0, 44, 33, 52, 70, 16, 40, 20, 3, 64, 7, 64, 0]],
-    [0x13_00, "Basement", "roomReverb", [3, 6, 3, 0, 34, 26, 29, 59, 15, 40, 32, 3, 64, 8, 64, 0]],
+    [0x10_00, "White Room", "roomReverb", [9, 5, 11, 0, 46, 30, 50, 70, 7, 40, 34, 4, 64, 7, 64, 0]],
+    [0x11_00, "Tunnel", "roomReverb", [48, 6, 19, 0, 44, 33, 52, 70, 16, 40, 20, 4, 64, 7, 64, 0]],
+    [0x12_00, "Canyon", "roomReverb", [59, 6, 63, 0, 45, 34, 62, 91, 13, 40, 25, 4, 64, 4, 64, 0]],
+    [0x13_00, "Basement", "roomReverb", [3, 6, 3, 0, 34, 26, 29, 59, 15, 40, 32, 4, 64, 8, 64, 0]],
     [0x14_00, "Karaoke 1", "karaoke", [63, 97, 0, 48, 0, 0, 0, 0, 0, 64, 2, 0, 0, 0, 0, 0]],
     [0x14_01, "Karaoke 2", "karaoke", [55, 105, 0, 50, 0, 0, 0, 0, 0, 64, 1, 0, 0, 0, 0, 0]],
     [0x14_02, "Karaoke 3", "karaoke", [43, 110, 14, 53, 0, 0, 0, 0, 0, 64, 0, 0, 0, 0, 0, 0]],
@@ -703,9 +720,12 @@ const ALL_TYPES: [number, string, Layout | undefined, number[]][] = [
 /**
  * Picks the given types from the full list.
  * @param types The effect types available in the block.
- * @param system True for the reverb and chorus blocks, which are always fully wet (no Dry/Wet).
+ * @param receives Whether the block receives a parameter (0-based).
  */
-const pick = (types: number[], system: boolean): XGEffectType[] =>
+const pick = (
+    types: number[],
+    receives: (index: number) => boolean = () => true
+): XGEffectType[] =>
     types.map((type) => {
         const entry = ALL_TYPES.find((t) => t[0] === type);
         if (!entry) {
@@ -716,62 +736,40 @@ const pick = (types: number[], system: boolean): XGEffectType[] =>
         return {
             type,
             name,
-            params: system ? params.filter((p) => p.index !== 9) : params
+            params: params.filter((p) => receives(p.index))
         };
     });
 
 // The type lists match the effect maps of spessasynth_core
-const REVERB_TYPES = [
-    0x00_00, 0x01_00, 0x01_01, 0x01_06, 0x01_07, 0x02_00, 0x02_01, 0x02_02,
-    0x02_05, 0x02_06, 0x02_07, 0x03_00, 0x03_01, 0x04_00, 0x04_07, 0x10_00,
-    0x11_00, 0x13_00
+const REVERBS = [
+    0x01_00, 0x01_01, 0x01_06, 0x01_07, 0x02_00, 0x02_01, 0x02_02, 0x02_05,
+    0x02_06, 0x02_07, 0x03_00, 0x03_01, 0x04_00, 0x04_07, 0x10_00, 0x11_00,
+    0x12_00, 0x13_00
 ];
+const REVERB_TYPES = [0x00_00, ...REVERBS];
 const CHORUS_TYPES = [
     0x00_00, 0x41_00, 0x41_01, 0x41_02, 0x41_03, 0x41_04, 0x41_05, 0x41_06,
     0x41_07, 0x41_08, 0x42_00, 0x42_01, 0x42_02, 0x42_08, 0x43_00, 0x43_01,
     0x43_07, 0x43_08
 ];
-// Shared by the variation and insertion blocks
-const VARIATION_COMMON = [
-    0x01_00, 0x01_01, 0x02_00, 0x02_01, 0x02_02, 0x03_00, 0x03_01, 0x04_00,
-    0x05_00, 0x06_00, 0x07_00, 0x08_00
+// The variation and insertion blocks have the same types, except for THRU
+const EFFECTS = [
+    0x05_00, 0x06_00, 0x07_00, 0x08_00, 0x09_00, 0x09_01, 0x0a_00, 0x0b_00,
+    0x14_00, 0x14_01, 0x14_02, 0x41_00, 0x41_01, 0x41_02, 0x41_08, 0x42_00,
+    0x42_01, 0x42_02, 0x42_08, 0x43_00, 0x43_01, 0x43_08, 0x44_00, 0x45_00,
+    0x46_00, 0x47_00, 0x48_00, 0x48_08, 0x49_00, 0x4a_00, 0x4b_00, 0x4c_00,
+    0x4d_00, 0x4e_00
 ];
-const MODULATION_COMMON = [
-    0x41_00, 0x41_01, 0x41_02, 0x41_08, 0x42_00, 0x42_01, 0x42_02, 0x42_08,
-    0x43_00, 0x43_01, 0x43_08, 0x44_00, 0x45_00, 0x46_00, 0x47_00, 0x48_00
-];
-const DRIVE_COMMON = [0x49_00, 0x4a_00, 0x4b_00, 0x4c_00, 0x4d_00, 0x4e_00];
-const VARIATION_TYPES = [
-    0x00_00,
-    ...VARIATION_COMMON,
-    0x09_00,
-    0x09_01,
-    0x0a_00,
-    0x0b_00,
-    0x14_00,
-    0x14_01,
-    0x14_02,
-    0x40_00,
-    ...MODULATION_COMMON,
-    0x48_08,
-    ...DRIVE_COMMON
-];
-const INSERTION_TYPES = [
-    0x00_00,
-    ...VARIATION_COMMON,
-    0x14_00,
-    0x14_01,
-    0x14_02,
-    ...MODULATION_COMMON,
-    ...DRIVE_COMMON
-];
+const INSERTION_TYPES = [0x00_00, ...REVERBS, ...EFFECTS];
+const VARIATION_TYPES = [0x00_00, 0x40_00, ...REVERBS, ...EFFECTS];
 
 const LOCALE_PATH = "locale.synthesizerController.effectsConfig.xg.";
 
 export const xgReverbData: XGBlockData = {
     localePath: LOCALE_PATH + "reverb.",
     lockName: "xgReverbLock",
-    types: pick(REVERB_TYPES, true),
+    // Always fully wet, no Dry/Wet
+    types: pick(REVERB_TYPES, (index) => index !== 9),
     defaultType: 0x01_00,
     fallbackType: 0x00_00,
     shared: ["return", "pan"],
@@ -783,7 +781,8 @@ export const xgReverbData: XGBlockData = {
 export const xgChorusData: XGBlockData = {
     localePath: LOCALE_PATH + "chorus.",
     lockName: "xgChorusLock",
-    types: pick(CHORUS_TYPES, true),
+    // Only parameters 1-9
+    types: pick(CHORUS_TYPES, (index) => index < 9),
     defaultType: 0x41_00,
     fallbackType: 0x00_00,
     shared: ["return", "pan", "sendToReverb"],
@@ -795,7 +794,7 @@ export const xgChorusData: XGBlockData = {
 export const xgVariationData: XGBlockData = {
     localePath: LOCALE_PATH + "variation.",
     lockName: "xgVariationLock",
-    types: pick(VARIATION_TYPES, false),
+    types: pick(VARIATION_TYPES),
     defaultType: 0x05_00,
     fallbackType: 0x40_00,
     shared: ["return", "pan", "sendToReverb", "sendToChorus"],
@@ -807,7 +806,7 @@ export const xgVariationData: XGBlockData = {
 export const xgInsertionData: XGBlockData = {
     localePath: LOCALE_PATH + "insertion.",
     lockName: "xgInsertionLock",
-    types: pick(INSERTION_TYPES, false),
+    types: pick(INSERTION_TYPES),
     defaultType: 0x49_00,
     fallbackType: 0x00_00,
     shared: [],

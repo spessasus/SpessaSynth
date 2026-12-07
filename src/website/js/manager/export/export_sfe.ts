@@ -134,25 +134,45 @@ export function exportAndSaveSFe(this: Manager) {
                     const progressDiv = notification.div.querySelectorAll(
                         ".notification_progress"
                     )[0] as HTMLDivElement;
-                    let exported;
-                    try {
-                        exported = await writeSFe.call(this, {
+                    const write = (rf64: boolean) =>
+                        writeSFe.call(this, {
                             bankID: this.soundBankID,
                             trim: trimmed,
                             compressionAction: compressed ? "compress" : "keep",
                             compressionQuality: quality,
                             writeEmbeddedSoundBank: true,
                             sequencerID: 0,
-                            rf64: false,
+                            rf64,
                             software: "SpessaSynth",
                             progressFunction: (p) => {
                                 progressDiv.style.width = `${p * 100}%`;
                             }
                         });
+                    let exported;
+                    try {
+                        try {
+                            exported = await write(false);
+                        } catch (error) {
+                            // A bank over 4 GB needs 64-bit sizes (RF64), which fewer programs read, so they're only used then
+                            if (!(error as Error).message.includes("4 GB"))
+                                throw error;
+                            exported = await write(true);
+                        }
                     } catch (error) {
                         closeNotification(notification.id);
                         console.groupEnd();
-                        showOutOfMemoryWarning(this.localeManager, error);
+                        // Only a failed allocation means the memory ran out, anything else shows its own message
+                        if (error instanceof RangeError) {
+                            showOutOfMemoryWarning(this.localeManager, error);
+                        } else {
+                            console.error(error);
+                            showNotification("Warning", [
+                                {
+                                    type: "text",
+                                    textContent: (error as Error).message
+                                }
+                            ]);
+                        }
                         return;
                     }
                     this.seq?.play();

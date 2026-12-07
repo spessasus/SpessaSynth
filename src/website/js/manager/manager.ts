@@ -424,11 +424,8 @@ export class Manager {
 
         synth.connect(this.audioDelay);
         await synth.isReady;
-        await this.setSF(soundBank);
 
-        // Create seq
-        this.seq = new Sequencer(synth);
-
+        // Added before the saved bank loads, as core can refuse it
         synth.eventHandler.addEvent(
             "soundBankError",
             "manager-sf-error",
@@ -438,6 +435,11 @@ export class Manager {
                 }
             }
         );
+
+        await this.setSF(soundBank);
+
+        // Create seq
+        this.seq = new Sequencer(synth);
 
         // Set up web midi link
         // noinspection JSCheckFunctionSignatures

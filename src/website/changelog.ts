@@ -3,4 +3,7 @@ export const UPDATE_NAME = "v4.4.0 The XG Update";
 /**
  * Note to self: make sure to update this
  */
-export const WHATS_NEW: string[] = [`SFe 4 format!`] as const;
+export const WHATS_NEW: string[] = [
+    `SFe 4 format v3!`,
+    `Many bug fixes!`
+] as const;

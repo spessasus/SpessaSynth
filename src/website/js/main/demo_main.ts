@@ -152,7 +152,13 @@ async function saveSoundFontToIndexedDB(arr: ArrayBuffer) {
     const offset = d.decode(fourcc) === "RIFF" ? 8 : 12;
     const check = arr.slice(offset, offset + 4);
     const dec = d.decode(check).toLowerCase();
-    if (dec !== "sfbk" && dec !== "sfpk" && dec !== "dls " && dec !== "sfen") {
+    if (
+        dec !== "sfbk" &&
+        dec !== "sfpk" &&
+        dec !== "dls " &&
+        dec !== "sfen" &&
+        dec !== "sfe4"
+    ) {
         console.warn(`Not saving file. Unknown fourcc ${dec}`);
         return;
     }
