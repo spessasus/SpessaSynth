@@ -1,6 +1,6 @@
 {
     "name": "SpessaSynth",
-    "version": "4.4.9",
+    "version": "4.4.10",
     "type": "module",
     "private": true,
     "scripts": {
