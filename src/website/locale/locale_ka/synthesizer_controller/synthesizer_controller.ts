@@ -61,7 +61,6 @@ export const synthesizerControllerLocale = {
     },
 
     tabs: {
-        description: "ჩანართები: აირჩიეთ, რისი კონფიგურაცია გსურთ",
         channels: "MIDI არხები",
         gsReverb: "GS რევერბერაცია",
         gsChorus: "GS ქორუსი",

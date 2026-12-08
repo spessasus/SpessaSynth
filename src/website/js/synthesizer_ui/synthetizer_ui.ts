@@ -518,10 +518,6 @@ export class SynthesizerUI {
                 "synthui_button",
                 "main_controller_element"
             );
-            this.locale.bindTooltip(
-                groupSelector,
-                LOCALE_PATH + "channelController.groupSelector.description"
-            );
             // Create all the options
             for (const option of Object.keys(controllerGroups)) {
                 const optionElement = document.createElement("option");
@@ -546,11 +542,6 @@ export class SynthesizerUI {
             tabSelector.classList.add(
                 "main_controller_element",
                 "synthui_button"
-            );
-
-            this.locale.bindTooltip(
-                tabSelector,
-                LOCALE_PATH + "tabs.description"
             );
 
             // Tabs

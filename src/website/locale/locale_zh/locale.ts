@@ -46,7 +46,6 @@ export const localeChinese = {
 
     exportFile: exportFile,
 
-    error: "错误",
     yes: "是",
     no: "否",
     none: "无",
@@ -55,14 +54,9 @@ export const localeChinese = {
     demoGithubPage: "项目页面",
     soundfontEditor: "SF2/DLS 编辑器",
     demoDownload: {
-        main: "下载",
-        downloadLocal: {
-            title: "下载本地版",
-            description: "下载 SpessaSynth: 本地版以便在您的电脑上离线使用"
-        }
+        main: "下载"
     },
     demoSongButton: "演示歌曲",
-    credits: " credits",
     dropPrompt: "将文件拖放到此处...",
 
     warnings: {

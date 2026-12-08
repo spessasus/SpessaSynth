@@ -123,7 +123,6 @@ export const channelControllerLocale = {
     },
 
     groupSelector: {
-        description: "Sélectionner le groupe de contrôleurs MIDI à modifier",
         effects: "Effets",
         volumeEnvelope: "Enveloppe de volume",
         filter: "Filtre",

@@ -320,27 +320,8 @@ export const effectsConfig = {
                 "Sélectionnez le set de batterie utilisateur que vous souhaitez éditer."
         },
 
-        showOnlyChanged: {
-            title: "Ne montrer que les changements",
-            description: "Ne montrer que les touches ayant été modifiées."
-        },
-
-        params: {
-            key: {
-                title: "Touche"
-            },
-
-            pitchCoarse: {
-                title: "Hauteur de la note",
-                description: `L'accordage relatif de la hauteur de la note sur la touche {0}. 60 n'apporte pas de modifications.`
-            },
-            level: {
-                title: "Niveau sonore",
-                description:
-                    "Le volume de la note sur la touche {0}, 120 n'apporte pas de modifications."
-            },
+        keyParams: {
             assignGroup: {
-                title: "Assigner un groupe",
                 description:
                     // Yoinked from french translation of the sc 8850 manual
                     "Chaque Instrument peut être doté d'un numéro d'assignation, et les Instruments ayant le même numéro " +
@@ -354,48 +335,6 @@ export const effectsConfig = {
                     "être sélectionnées, mais les Instruments pour lesquels Non est sélectionné ne seront jamais coupés par " +
                     "d'autres Instruments. En d'autres termes, les Instruments avec un réglage Non ne feront partie d'aucun " +
                     "groupe d'assignation."
-            },
-
-            pan: {
-                title: "Balance",
-                description:
-                    "La balance de la note sur la touche {0}, relative au canal. 64 n'apporte aucune modification et 0 donne une balance aléatoire pour chaque note."
-            },
-
-            reverbSend: {
-                title: "Envoi de réverbération",
-                description:
-                    "Le niveau d'envoi de réverbération de la note sur la touche {0}. Multiplicatif de celui du canal."
-            },
-            chorusSend: {
-                title: "Envoi de chorus",
-                description:
-                    "Le niveau d'envoi de chorus de la note sur la touche {0}. Multiplicatif de celui du canal."
-            },
-            variationSend: {
-                // Variation is global name, delay is for GS
-                title: "Envoi de délai",
-                description:
-                    "Le niveau d'envoi de délai de la note sur la touche {0}. Multiplicatif de celui du canal."
-            },
-            rxNoteOn: {
-                title: "Réception de Note On",
-                description:
-                    "Autorise ou interdit la réception des messages Note On sur la touche {0}."
-            },
-            rxNoteOff: {
-                title: "Réception de Note Off",
-                description:
-                    "Si cette option est activée, les notes de batterie sont immédiatement coupées lorsqu'un message Note Off est reçu sur la touche {0}."
-            },
-            preset: {
-                title: "Preset",
-                description: "Le preset que la touche {0} utilisera."
-            },
-            sourceNoteNumber: {
-                title: "Numéro de note source",
-                description:
-                    "Le numéro de note MIDI du set de batterie source. La note {0} jouera le son correspondant à ce numéro de note dans le set de batterie sélectionné."
             }
         }
     }

@@ -56,22 +56,15 @@ export const localeFrench = {
     yes: "Oui",
     no: "Non",
     none: "Aucun",
-    error: "Erreur",
 
     demoSoundfontUploadButton: "Charger une banque de sons",
     demoGithubPage: "Page du projet",
     discord: "Allez rejoindre le serveur Discord!",
     soundfontEditor: "Éditeur de banque de sons",
     demoDownload: {
-        main: "Télécharger",
-        downloadLocal: {
-            title: "Télécharger l'édition locale",
-            description:
-                "Télécharger l'édition locale de SpessaSynth pour l'utiliser hors-ligne sur votre ordinateur"
-        }
+        main: "Télécharger"
     },
     demoSongButton: "Morceau démo",
-    credits: "Crédits",
     dropPrompt: "Déposer les fichiers ici...",
 
     warnings: {

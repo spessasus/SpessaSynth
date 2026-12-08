@@ -49,7 +49,6 @@ export const localeJapanese = {
 
     exportFile: exportFile,
 
-    error: "エラー",
     yes: "はい",
     no: "いいえ",
     none: "なし",
@@ -59,15 +58,9 @@ export const localeJapanese = {
     discord: "Discordサーバーに参加する",
     soundfontEditor: "SF2/DLSエディタ",
     demoDownload: {
-        main: "ダウンロード",
-        downloadLocal: {
-            title: "ローカル版をダウンロードする",
-            description:
-                "SpessaSynthのローカル版をダウンロードしてオフラインで使用"
-        }
+        main: "ダウンロード"
     },
     demoSongButton: "デモソング",
-    credits: "クレジット",
     dropPrompt: "ここにファイルをドラッグ & ドロップしてください...",
 
     warnings: {

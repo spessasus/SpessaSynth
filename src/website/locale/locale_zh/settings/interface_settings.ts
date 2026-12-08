@@ -33,11 +33,6 @@ export const interfaceSettings = {
         description: "就像这个一样！"
     },
 
-    useFirefox: {
-        firefox: "Firefox 网络浏览器",
-        recommended: "强烈推荐用于获得最佳性能。"
-    },
-
     showControls: {
         title: "显示控制按钮",
         description: "显示传输控制按钮"

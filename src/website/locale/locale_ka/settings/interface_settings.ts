@@ -39,12 +39,6 @@ export const interfaceSettings = {
         description: "მაგალითად, ამ პარამეტრზე!"
     },
 
-    useFirefox: {
-        firefox: "Firefox ბრაუზერი",
-        recommended:
-            "საუკეთესო წარმადობისთვის მისი გამოყენება განსაკუთრებით რეკომენდებულია."
-    },
-
     showControls: {
         title: "მართვის ელემენტების ჩვენება",
         description: "დაკვრის მართვის ღილაკების ჩვენება"

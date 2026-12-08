@@ -59,7 +59,6 @@ export const synthesizerControllerLocale = {
     },
 
     tabs: {
-        description: "Tabs: Select what to configure",
         channels: "MIDI Channels",
         gsReverb: "GS Reverb",
         gsChorus: "GS Chorus",

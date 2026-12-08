@@ -49,7 +49,6 @@ export const localeItalian = {
 
     exportFile: exportFile,
 
-    error: "Errore",
     yes: "Sì",
     no: "No",
     none: "Nessuno",
@@ -58,15 +57,9 @@ export const localeItalian = {
     demoGithubPage: "Pagina del progetto",
     soundfontEditor: "Editor SF2/DLS",
     demoDownload: {
-        main: "Scarica",
-        downloadLocal: {
-            title: "Scarica Edizione Locale",
-            description:
-                "Scarica SpessaSynth: Edizione Locale per utilizzarlo offline sul tuo computer"
-        }
+        main: "Scarica"
     },
     demoSongButton: "Brano demo",
-    credits: "Crediti",
     dropPrompt: "Trascina qui i file...",
 
     warnings: {

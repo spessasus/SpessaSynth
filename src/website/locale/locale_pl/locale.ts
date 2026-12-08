@@ -24,10 +24,6 @@ export const localePolish = {
 
     // Top bar buttons
     songUploadLocale: "Wgraj Twoje utwory",
-    midiRenderButton: {
-        title: "Eksportuj audio",
-        description: "Zapisz audio do pliku WAV lub MIDI"
-    },
 
     extraBank: {
         title: "Wybór dodatkowego banku",
@@ -56,7 +52,6 @@ export const localePolish = {
 
     yes: "Tak",
     no: "Nie",
-    error: "Błąd",
     none: "Brak",
 
     demoSoundfontUploadButton: "Wgraj SoundFonta",
@@ -65,11 +60,6 @@ export const localePolish = {
     soundfontEditor: "Edytor SF2/DLS",
     demoDownload: {
         main: "Pobierz",
-        downloadLocal: {
-            title: "Pobierz Edycję Lokalną",
-            description:
-                "Pobierz SpessaSyntha: Edycja Lokalna aby używać jej na swoim komputerze bez internetu"
-        },
         dialogTitle: "Pobierz SpessaSyntha",
         dialogMessage:
             "Używaj SpessaSyntha na swoim komputerze bez internetu. Rozpakuj pobrany plik i uruchom SpessaSyntha, otworzy się w przeglądarce. Nie trzeba niczego więcej instalować!",
@@ -84,7 +74,6 @@ export const localePolish = {
     demoSongPlay: "Odtwórz",
     demoSongRemoval:
         "Jeśli twoja piosenka znajduje się na tej liście i chcesz ją usunąć, napisz na adres spesekspesek@gmail.com, a zostanie usunięta. Piosenki nie są przechowywane w repozytorium SpessaSynth, są hostowane pod adresem https://github.com/spessasus/spessasynth-demo-songs/",
-    credits: "Twórcy",
     dropPrompt: "Upuść pliki tutaj...",
 
     warnings: {
