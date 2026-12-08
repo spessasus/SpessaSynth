@@ -6,6 +6,7 @@ import { Meter } from "./synthui_meter.ts";
 import { LOCALE_PATH, SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import { type GSInsertionParameterMessage, MIDIUtils } from "spessasynth_core";
+import { createLockButton } from "./lock_button.ts";
 
 export function createGSInsertionController(
     this: SynthesizerUI
@@ -69,27 +70,17 @@ export function createGSInsertionController(
     typeLockWrapper.append(effectSelector);
 
     // Lock
-    const lock = document.createElement("button");
-    lock.classList.add("synthui_button");
-    this.locale.bindObjectProperty(
-        lock,
-        "textContent",
-        LOCALE_PATH + "effectsConfig.toggleLock.title"
-    );
-    this.locale.bindTooltip(
-        lock,
-        LOCALE_PATH + "effectsConfig.toggleLock.description"
-    );
-    const toggleLock = () => {
-        this.insertionLock = !this.insertionLock;
-        this.synth.setSystemParameter("gsInsertionLock", this.insertionLock);
-        lock.style.color = this.insertionLock ? "red" : "";
-        // Lock the buttons as well
-        for (const channel of this.synth.midiChannels) {
-            channel.lockMIDIParameter("efxAssign", this.insertionLock);
+    const { button: lock, toggle: toggleLock } = createLockButton(
+        this.locale,
+        (locked) => {
+            this.insertionLock = locked;
+            this.synth.setSystemParameter("gsInsertionLock", locked);
+            // Lock the buttons as well
+            for (const channel of this.synth.midiChannels) {
+                channel.lockMIDIParameter("efxAssign", locked);
+            }
         }
-    };
-    lock.addEventListener("click", toggleLock);
+    );
     typeLockWrapper.append(lock);
 
     // Send EQ switch, on by default
@@ -134,8 +125,9 @@ export function createGSInsertionController(
         min: 0,
         max: 127,
         def: 40,
+        step: 1,
         onEdit: (v) => {
-            send("sendLevelToReverb", Math.round(v));
+            send("sendLevelToReverb", v);
         }
     });
     effectSendsWrapper.append(reverb.div);
@@ -146,8 +138,9 @@ export function createGSInsertionController(
         min: 0,
         max: 127,
         def: 0,
+        step: 1,
         onEdit: (v) => {
-            send("sendLevelToChorus", Math.round(v));
+            send("sendLevelToChorus", v);
         }
     });
     effectSendsWrapper.append(chorus.div);
@@ -158,8 +151,9 @@ export function createGSInsertionController(
         min: 0,
         max: 127,
         def: 0,
+        step: 1,
         onEdit: (v) => {
-            send("sendLevelToDelay", Math.round(v));
+            send("sendLevelToDelay", v);
         }
     });
     effectSendsWrapper.append(delay.div);
@@ -188,9 +182,10 @@ export function createGSInsertionController(
                     min: param.r?.min ?? 0,
                     max: param?.r?.max ?? 127,
                     def: param.d,
+                    step: 1,
                     onEdit: (v) => {
                         // Effect parameter 0 is at address 3
-                        send(param.a - 3, Math.round(v));
+                        send(param.a - 3, v);
                     },
                     transform: param?.td
                 });

@@ -459,15 +459,20 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
                 if (!channel) {
                     continue;
                 }
-                const transpose =
-                    channel.midiParameters.fineTune / 100 +
-                    channel.midiParameters.keyShift +
+                const system =
                     channel.systemParameters.fineTune / 100 +
                     channel.systemParameters.keyShift;
+                // Drum channels ignore the MIDI shift, like the keyboard
+                const transpose = channel.patch.isDrum
+                    ? system
+                    : system +
+                      channel.midiParameters.fineTune / 100 +
+                      channel.midiParameters.keyShift;
                 if (this.parts[ch].transpose !== transpose) {
                     this.parts[ch].transpose = transpose;
                     this.forceRenderOneFrame = true;
-                } else if (this.parts[ch].isDrum !== channel.patch.isDrum) {
+                }
+                if (this.parts[ch].isDrum !== channel.patch.isDrum) {
                     this.parts[ch].isDrum = channel.patch.isDrum;
                     this.forceRenderOneFrame = true;
                 }

@@ -5,9 +5,10 @@ import type {
     GSReverbParams
 } from "./gs_effect_params.ts";
 import { Meter } from "./synthui_meter.ts";
-import { LOCALE_PATH, SynthesizerUI } from "../synthetizer_ui.ts";
+import type { SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import type { MIDIMessage } from "spessasynth_core";
+import { createLockButton } from "./lock_button.ts";
 
 export function createGSEffectController<
     K extends GSDelayParams | GSChorusParams | GSReverbParams
@@ -89,23 +90,13 @@ export function createGSEffectController<
     macroLockWrapper.append(macroSelector);
 
     // Lock
-    const lock = document.createElement("button");
-    lock.classList.add("synthui_button");
-    this.locale.bindObjectProperty(
-        lock,
-        "textContent",
-        LOCALE_PATH + "effectsConfig.toggleLock.title"
+    const { button: lock, toggle: toggleLock } = createLockButton(
+        this.locale,
+        (locked) => {
+            isEffectLocked = locked;
+            this.synth.setSystemParameter(data.lockName, locked);
+        }
     );
-    this.locale.bindTooltip(
-        lock,
-        LOCALE_PATH + "effectsConfig.toggleLock.description"
-    );
-    const toggleLock = () => {
-        isEffectLocked = !isEffectLocked;
-        this.synth.setSystemParameter(data.lockName, isEffectLocked);
-        lock.style.color = isEffectLocked ? "red" : "";
-    };
-    lock.addEventListener("click", toggleLock);
     macroLockWrapper.append(lock);
 
     // Parameters
@@ -121,8 +112,9 @@ export function createGSEffectController<
             min: param.r?.min ?? 0,
             max: param?.r?.max ?? 127,
             def: 0,
+            step: 1,
             onEdit: (v) => {
-                send(param.p, Math.round(v));
+                send(param.p, v);
             },
             transform: param?.td
         });

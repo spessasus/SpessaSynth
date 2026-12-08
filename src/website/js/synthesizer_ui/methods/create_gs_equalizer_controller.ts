@@ -7,6 +7,7 @@ import { Meter } from "./synthui_meter.ts";
 import { LOCALE_PATH, type SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import { MIDIUtils } from "spessasynth_core";
+import { createLockButton } from "./lock_button.ts";
 
 export function createGSEqualizerController(
     this: SynthesizerUI
@@ -36,27 +37,17 @@ export function createGSEqualizerController(
     lockWrapper.style.display = "flex";
     lockWrapper.style.flexWrap = "wrap";
     wrapper.append(lockWrapper);
-    const lock = document.createElement("button");
-    lock.classList.add("synthui_button");
-    this.locale.bindObjectProperty(
-        lock,
-        "textContent",
-        LOCALE_PATH + "effectsConfig.toggleLock.title"
-    );
-    this.locale.bindTooltip(
-        lock,
-        LOCALE_PATH + "effectsConfig.toggleLock.description"
-    );
-    const toggleLock = () => {
-        isLocked = !isLocked;
-        this.synth.setSystemParameter("gsEqualizerLock", isLocked);
-        lock.style.color = isLocked ? "red" : "";
-        // The equalizer lock does not cover the channel switches
-        for (const channel of this.synth.midiChannels) {
-            channel.lockMIDIParameter("eqEnabled", isLocked);
+    const { button: lock, toggle: toggleLock } = createLockButton(
+        this.locale,
+        (locked) => {
+            isLocked = locked;
+            this.synth.setSystemParameter("gsEqualizerLock", locked);
+            // The equalizer lock does not cover the channel switches
+            for (const channel of this.synth.midiChannels) {
+                channel.lockMIDIParameter("eqEnabled", locked);
+            }
         }
-    };
-    lock.addEventListener("click", toggleLock);
+    );
     lockWrapper.append(lock);
 
     // Parameters

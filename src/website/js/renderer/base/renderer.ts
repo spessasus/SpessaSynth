@@ -22,6 +22,7 @@ import { BaseKeyboard } from "../../canvas_keyboard/base/base_keyboard.ts";
 import { OCTAVE } from "../../canvas_keyboard/base/key_style.ts";
 import { ProgramTracker } from "./program_tracker.ts";
 import { WaveformTrigger } from "./waveform_trigger.ts";
+import { clamp } from "../../utils/other.ts";
 
 /**
  * BaseRenderer.js
@@ -118,10 +119,6 @@ interface RendererPart {
     waveform: Float32Array;
     waveformLength: number;
     render: boolean;
-}
-
-function clamp(value: number, min: number, max: number) {
-    return Math.max(min, Math.min(max, value));
 }
 
 export interface RenderBounds {

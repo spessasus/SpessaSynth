@@ -4,6 +4,7 @@ import {
     KEYBOARD_GLOW_PX
 } from "./key_style.ts";
 import { type KeyboardThemeID, keyboardThemes } from "./keyboard_themes.ts";
+import { clamp } from "../../utils/other.ts";
 import type {
     RenderBounds,
     RendererCanvasFactory
@@ -70,10 +71,6 @@ const KEY_PRESS_RAISE_RATIO = 0.16;
 const KEY_PRESS_TAPER_RATIO = 0.12;
 // Overall strength multiplier for the pressed key deformation effect
 const KEY_PRESS_STRENGTH = 0.65;
-
-export function clamp(value: number, min: number, max: number) {
-    return Math.max(min, Math.min(max, value));
-}
 
 /**
  * Keyboard rendering engine in the canvas, replacing the old HTML keyboard.

@@ -39,6 +39,8 @@ export class Selector {
     private selectionMenu?: HTMLDivElement;
     private locked = false;
     private windowShown = false;
+    // Picking the shown patch is reported too when it only stands in for a missing one
+    private valueIsFallback = false;
     private presetLock?: HTMLDivElement;
 
     /**
@@ -123,11 +125,14 @@ export class Selector {
         const selectionWindow = document.createElement("div");
         selectionWindow.classList.add("voice_selector_window");
 
+        // The window only lives while it is open, so its text is set once instead of bound.
+        // Bindings are never removed and would pile up with every opening.
+        const text = (path: string, args?: (string | number)[]) =>
+            this.locale.getLocaleString(path, args);
+
         // Add title
         const selectionTitle = document.createElement("h2");
-        this.locale.bindObjectProperty(
-            selectionTitle,
-            "textContent",
+        selectionTitle.textContent = text(
             this.localePath + ".selectionPrompt",
             this.localeArgs
         );
@@ -141,9 +146,7 @@ export class Selector {
         // Search input
         const searchInput = document.createElement("input");
         searchInput.type = "text";
-        this.locale.bindObjectProperty(
-            searchInput,
-            "placeholder",
+        searchInput.placeholder = text(
             LOCALE_PATH + "channelController.presetSelector.searchPrompt"
         );
         searchWrapper.append(searchInput);
@@ -155,8 +158,7 @@ export class Selector {
             presetLock.innerHTML = this.locked
                 ? getLockSVG(ICON_SIZE)
                 : getUnlockSVG(ICON_SIZE);
-            this.locale.bindTooltip(
-                presetLock,
+            presetLock.dataset.tooltip = text(
                 LOCALE_PATH + "channelController.presetReset.description",
                 this.localeArgs
             );
@@ -212,8 +214,7 @@ export class Selector {
         // Filter toggle
         const filterToggle = document.createElement("div");
         filterToggle.innerHTML = getFilterSvg(ICON_SIZE);
-        this.locale.bindTooltip(
-            filterToggle,
+        filterToggle.dataset.tooltip = text(
             LOCALE_PATH + "channelController.presetSelector.filterToggle",
             this.localeArgs
         );
@@ -318,7 +319,12 @@ export class Selector {
         }
     }
 
-    public set(p: MIDIPatch) {
+    /**
+     * Shows a patch from the list
+     * @param p
+     * @param isFallback the patch is shown in place of one that is missing, so picking it still counts as a change
+     */
+    public set(p: MIDIPatch, isFallback = false) {
         if (!p) {
             throw new Error("Can't set a patch that does not exist.");
         }
@@ -327,6 +333,7 @@ export class Selector {
             return;
         }
         this.value = patch;
+        this.valueIsFallback = isFallback;
         const text = this.getString(patch);
         if (this.mainButton.textContent !== text) {
             this.mainButton.textContent = text;
@@ -386,7 +393,7 @@ export class Selector {
     }
 
     private pickPreset(preset: PresetListElement) {
-        if (this.value !== preset) {
+        if (this.value !== preset || this.valueIsFallback) {
             this.editCallback?.(preset);
             this.locked = true;
             if (this.presetLock) {

@@ -1,8 +1,8 @@
-import { LOCALE_PATH, type PresetListElement } from "../synthetizer_ui.ts";
-import { Ut } from "../../utils/other.ts";
+import type { PresetListElement } from "../synthetizer_ui.ts";
+import { clamp, Ut } from "../../utils/other.ts";
+import { getKeyShift } from "../../utils/key_shift.ts";
 import type { Synthesizer } from "../../utils/synthesizer.ts";
 import type { LocaleManager } from "../../manager/locale_manager.ts";
-import { clamp } from "../../canvas_keyboard/base/base_keyboard.ts";
 import { isSharpMIDINote } from "../../canvas_keyboard/base/key_style.ts";
 import {
     DrumParameterUtils,
@@ -17,6 +17,7 @@ import {
 import { Selector } from "./synthui_selector.ts";
 import { Meter } from "./synthui_meter.ts";
 import { xgPanDisplay } from "./xg_effect_params.ts";
+import { createLockButton } from "./lock_button.ts";
 
 const DRUM_SET_COUNT = 2;
 const FIRST_USER_DRUM = 64;
@@ -179,25 +180,12 @@ export class UserDrumSetEditor {
                 this.updateWarning();
             });
 
-            const lock = document.createElement("button");
-            lock.classList.add("synthui_button");
-            this.locale.bindObjectProperty(
-                lock,
-                "textContent",
-                LOCALE_PATH + "effectsConfig.toggleLock.title"
-            );
-            this.locale.bindTooltip(
-                lock,
-                LOCALE_PATH + "effectsConfig.toggleLock.description"
-            );
-            const toggleLock = () => {
-                this.isLocked = !this.isLocked;
-                this.synth.setSystemParameter("userDrumLock", this.isLocked);
-                lock.style.color = this.isLocked ? "red" : "";
-            };
-            lock.addEventListener("click", toggleLock);
-            this.toggleLock = toggleLock;
-            controlRow.append(lock);
+            const lock = createLockButton(this.locale, (locked) => {
+                this.isLocked = locked;
+                this.synth.setSystemParameter("userDrumLock", locked);
+            });
+            this.toggleLock = lock.toggle;
+            controlRow.append(lock.button);
 
             const follow = document.createElement("button");
             follow.classList.add("synthui_button");
@@ -418,7 +406,7 @@ export class UserDrumSetEditor {
             wrapper.append(params);
 
             // These are the drag meters of every other controller tab, so there is no typed input.
-            // Exact steps would be a change to Meter itself, for all tabs at once.
+            // Arrow or wheel steps would be a change to Meter itself, for all tabs at once.
             const meterParams: MeterParam[] = [
                 { param: "sourceNoteNumber" },
                 {
@@ -473,7 +461,9 @@ export class UserDrumSetEditor {
                     // Each key has its own defaults, so Reset Key restores them and Meter.reset is not used
                     def: DrumParameterUtils.DEFAULT_USER_DATA[0][param],
                     transform,
-                    onEdit: (v) => this.applyParams({ [param]: Math.round(v) })
+                    // Every send leads to a program change, so a drag only sends when the whole number changes
+                    step: 1,
+                    onEdit: (v) => this.applyParams({ [param]: v })
                 });
                 params.append(meter.div);
                 this.meters.set(param, meter);
@@ -690,7 +680,7 @@ export class UserDrumSetEditor {
         if (!ch?.patch.isDrum) {
             return -1;
         }
-        const key = midiNote + Math.trunc(ch.systemParameters.keyShift);
+        const key = midiNote + getKeyShift(this.synth, channel);
         return key >= 0 && key < KEY_COUNT ? key : -1;
     }
 
@@ -729,26 +719,25 @@ export class UserDrumSetEditor {
             return;
         }
         const params = this.currentParams;
-        // Neighboring keys usually share a kit, and selectPatch logs every replacement it makes.
-        // Picking the shown closest kit sends nothing, as the selector only reports a different kit.
+        // Neighboring keys usually share a kit, and selectPatch logs every replacement it makes
         const kit = `${params.sourceDrumSet}:${params.program}`;
         if (kit === this.shownKit) {
             return;
         }
         this.shownKit = kit;
         // The synth plays the closest kit when the bank lacks this one, so the closest is shown
-        this.patchSelector.set(
-            MIDIPatchTools.selectPatch(
-                this.availableKits,
-                {
-                    bankLSB: params.sourceDrumSet,
-                    bankMSB: 0,
-                    program: params.program,
-                    isGMGSDrum: true
-                },
-                "gs"
-            )
+        const stored: MIDIPatch = {
+            bankLSB: params.sourceDrumSet,
+            bankMSB: 0,
+            program: params.program,
+            isGMGSDrum: true
+        };
+        const shown = MIDIPatchTools.selectPatch(
+            this.availableKits,
+            stored,
+            "gs"
         );
+        this.patchSelector.set(shown, !MIDIPatchTools.matches(shown, stored));
     }
 
     private programChangeUnlocked(

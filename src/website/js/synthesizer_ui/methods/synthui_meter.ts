@@ -5,6 +5,7 @@
 
 import { isMobile } from "../../utils/is_mobile.js";
 import type { LocaleManager } from "../../manager/locale_manager.ts";
+import { clamp } from "../../utils/other.ts";
 
 export type MeterCallbackFunction = (
     clickedValue: number,
@@ -45,6 +46,11 @@ export interface MeterOptions {
     /** Called when the value is edited */
     onEdit?: MeterCallbackFunction;
 
+    /**
+     * Rounds edited values to this step and calls onEdit only when the rounded value changes during a drag
+     */
+    step?: number;
+
     /** Called when the meter gets locked or unlocked */
     onLock?: (isLocked: boolean) => unknown;
 
@@ -59,9 +65,6 @@ interface CurrentMeter {
     m: Meter;
     rect: DOMRect;
     activeChange?: (isActive: boolean) => unknown;
-    onEdit: MeterCallbackFunction;
-    max: number;
-    min: number;
 }
 
 if (!isMobile) {
@@ -79,14 +82,7 @@ if (!isMobile) {
             return;
         }
         const current = Meter.currentMeter;
-        const relativeLeft = current.rect.left;
-        const width = current.rect.width;
-        const relative = e.clientX - relativeLeft;
-        const percentage = Math.max(0, Math.min(1, relative / width));
-        current.onEdit(
-            percentage * (current.max - current.min) + current.min,
-            current.m
-        );
+        current.m.edit(e.clientX, current.rect);
         if (!current.m.isLocked) {
             current.m.toggleLock();
         }
@@ -106,6 +102,10 @@ export class Meter {
     private isShown = false;
     private isVisualValueSet = true;
     private readonly onLock;
+    private readonly onEdit;
+    private readonly step;
+    // The last value given to onEdit in this drag, when a step is set
+    private lastEdit?: number;
     private readonly text: HTMLParagraphElement;
     private readonly transform;
 
@@ -121,6 +121,7 @@ export class Meter {
      * @param min
      * @param initialAndDefault
      * @param onEdit
+     * @param step - round edits to this and skip repeated ones
      * @param onLock
      * @param activeChangeCallback - when the isActive state changes
      * @param transform - transform from the internal value into the displayed value
@@ -135,6 +136,7 @@ export class Meter {
         max = 100,
         def,
         onEdit,
+        step,
         onLock,
         activeChangeCallback,
         transform,
@@ -152,6 +154,8 @@ export class Meter {
         this.isVisualValueSet = true;
         this.isLocked = false;
         this.onLock = onLock;
+        this.onEdit = onEdit;
+        this.step = step;
         this.transform = transform;
         this.defaultValue = def;
 
@@ -187,15 +191,8 @@ export class Meter {
             if (isMobile) {
                 this.div.addEventListener("click", (e) => {
                     e.preventDefault();
-                    const rect = this.div.getBoundingClientRect();
-                    const relativeLeft = rect.left;
-                    const width = rect.width;
-                    const relative = e.clientX - relativeLeft;
-                    const percentage = Math.max(
-                        0,
-                        Math.min(1, relative / width)
-                    );
-                    onEdit(percentage * (max - min) + min, this);
+                    this.lastEdit = undefined;
+                    this.edit(e.clientX, this.div.getBoundingClientRect());
                     this.toggleLock();
                 });
             } else {
@@ -210,19 +207,11 @@ export class Meter {
                         Meter.currentMeter = {
                             m: this,
                             rect,
-                            onEdit,
-                            activeChange: activeChangeCallback,
-                            min,
-                            max
+                            activeChange: activeChangeCallback
                         };
-                        const relativeLeft = rect.left;
-                        const width = rect.width;
-                        const relative = e.clientX - relativeLeft;
-                        const percentage = Math.max(
-                            0,
-                            Math.min(1, relative / width)
-                        );
-                        onEdit(percentage * (max - min) + min, this);
+                        // A new drag always sends its first value
+                        this.lastEdit = undefined;
+                        this.edit(e.clientX, rect);
                         if (!Meter.currentMeter.m.isLocked) {
                             Meter.currentMeter.m.toggleLock();
                         }
@@ -253,6 +242,27 @@ export class Meter {
         this.update(this.currentValue, true);
     }
 
+    /**
+     * Turns a pointer position over the meter into a value and passes it to onEdit
+     */
+    public edit(clientX: number, rect: DOMRect) {
+        if (!this.onEdit) {
+            return;
+        }
+        const percentage = clamp((clientX - rect.left) / rect.width, 0, 1);
+        let value = percentage * (this.max - this.min) + this.min;
+        if (this.step !== undefined) {
+            value = Math.round(value / this.step) * this.step;
+            // We compare against the last sent value, not the shown one, because the synth may still answer earlier steps.
+            // If the song changes the value mid-drag, holding still does not send it again until the pointer reaches another step.
+            if (value === this.lastEdit) {
+                return;
+            }
+            this.lastEdit = value;
+        }
+        this.onEdit(value, this);
+    }
+
     public toggleLock() {
         if (this.onLock === undefined) {
             // No callback, it can't be locked
@@ -266,12 +276,10 @@ export class Meter {
     public show() {
         this.isShown = true;
         if (!this.isVisualValueSet) {
-            const percentage = Math.max(
+            const percentage = clamp(
+                (this.currentValue - this.min) / (this.max - this.min),
                 0,
-                Math.min(
-                    (this.currentValue - this.min) / (this.max - this.min),
-                    1
-                )
+                1
             );
             this.bar.style.width = `${percentage * 100}%`;
             const v = Math.round(this.currentValue * 100) / 100;
@@ -296,9 +304,10 @@ export class Meter {
         }
         this.currentValue = value;
         if (this.isShown) {
-            const percentage = Math.max(
+            const percentage = clamp(
+                (value - this.min) / (this.max - this.min),
                 0,
-                Math.min((value - this.min) / (this.max - this.min), 1)
+                1
             );
             this.bar.style.width = `${percentage * 100}%`;
             const v = Math.round(value * 100) / 100;

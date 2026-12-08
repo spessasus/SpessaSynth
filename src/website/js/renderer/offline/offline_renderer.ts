@@ -710,14 +710,13 @@ export class OfflineRenderer extends BaseRenderer {
         part.isDrum = state.isDrum;
         part.visualPitchTranspose =
             state.pitchWheelRange * ((state.pitchWheel - 8192) / 8192);
-        const local =
-            state.systemKeyShift +
-            state.systemFineTune / 100 +
-            state.midiKeyShift +
-            state.midiFineTune / 100;
+        const system = state.systemKeyShift + state.systemFineTune / 100;
+        // Drum channels ignore the MIDI shift, like the keyboard
         part.transpose = state.isDrum
-            ? local
-            : local +
+            ? system
+            : system +
+              state.midiKeyShift +
+              state.midiFineTune / 100 +
               global.systemKeyShift +
               global.systemFineTune / 100 +
               global.midiKeyShift +

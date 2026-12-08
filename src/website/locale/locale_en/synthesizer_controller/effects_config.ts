@@ -514,18 +514,18 @@ export const effectsConfig = {
             reverbSend: {
                 title: "Reverb: ",
                 description:
-                    "The Reverb Send Level of the note on key {0}. Multiplicative of channel."
+                    "The Reverb Send Level of this key. Multiplicative of channel."
             },
             chorusSend: {
                 title: "Chorus: ",
                 description:
-                    "The Chorus Send Level of the note on key {0}. Multiplicative of channel."
+                    "The Chorus Send Level of this key. Multiplicative of channel."
             },
             variationSend: {
                 // Variation is global name, delay is for GS
                 title: "Delay: ",
                 description:
-                    "The Delay Send Level of the note on key {0}. Multiplicative of channel."
+                    "The Delay Send Level of this key. Multiplicative of channel."
             },
             assignGroup: {
                 title: "Assign Group: ",
@@ -549,7 +549,7 @@ export const effectsConfig = {
             rxNoteOff: {
                 title: "Receive Note Off",
                 description:
-                    "If enabled, drum notes instantly cut off when a Note Off is received on key {0}."
+                    "If enabled, drum notes instantly cut off when a Note Off is received on this key."
             }
         }
     }

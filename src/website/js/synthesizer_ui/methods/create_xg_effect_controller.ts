@@ -5,10 +5,11 @@ import {
     type XGParameter
 } from "./xg_effect_params.ts";
 import { Meter } from "./synthui_meter.ts";
-import { LOCALE_PATH, type SynthesizerUI } from "../synthetizer_ui.ts";
+import type { SynthesizerUI } from "../synthetizer_ui.ts";
 import { Ut } from "../../utils/other.js";
 import type { MIDIMessage, XGVariationConnection } from "spessasynth_core";
 import { ProgramTracker } from "../../renderer/base/program_tracker.ts";
+import { createLockButton } from "./lock_button.ts";
 
 /**
  * A single effect block in the controller: a type selector with its parameters.
@@ -87,23 +88,13 @@ export function createXGEffectController(
     wrapper.append(effectSubtitle);
 
     // Lock
-    const lock = document.createElement("button");
-    lock.classList.add("synthui_button");
-    this.locale.bindObjectProperty(
-        lock,
-        "textContent",
-        LOCALE_PATH + "effectsConfig.toggleLock.title"
+    const { button: lock, toggle: toggleLock } = createLockButton(
+        this.locale,
+        (locked) => {
+            isLocked = locked;
+            this.synth.setSystemParameter(data.lockName, locked);
+        }
     );
-    this.locale.bindTooltip(
-        lock,
-        LOCALE_PATH + "effectsConfig.toggleLock.description"
-    );
-    const toggleLock = () => {
-        isLocked = !isLocked;
-        this.synth.setSystemParameter(data.lockName, isLocked);
-        lock.style.color = isLocked ? "red" : "";
-    };
-    lock.addEventListener("click", toggleLock);
 
     // Shared parameters
     const sharedMeters = new Map<XGParameter, Meter>();
@@ -123,7 +114,8 @@ export function createXGEffectController(
                 max: 127,
                 def: parameter === "return" || isPan ? 64 : 0,
                 transform: isPan ? xgPanDisplay : undefined,
-                onEdit: (v) => send(parameter, Math.round(v))
+                step: 1,
+                onEdit: (v) => send(parameter, v)
             });
             sharedWrapper.append(meter.div);
             sharedMeters.set(parameter, meter);
@@ -354,7 +346,8 @@ export function createXGEffectController(
                     max: param.max,
                     def: param.def,
                     transform: param.td,
-                    onEdit: (v) => send(index, Math.round(v), insertionNumber)
+                    step: 1,
+                    onEdit: (v) => send(index, v, insertionNumber)
                 });
                 paramWrapper.append(meter.div);
                 controllers.set(index, meter);
