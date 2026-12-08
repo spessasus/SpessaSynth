@@ -31,20 +31,21 @@ export class Selector {
     private menuView?: PresetListView;
     private selectedRow?: HTMLTableRowElement;
     private readonly locale;
+    private readonly localePath;
     private readonly localeArgs;
 
     private readonly editCallback;
     private readonly lockCallback;
     private selectionMenu?: HTMLDivElement;
     private locked = false;
-    private isWindowShown = false;
+    private windowShown = false;
     private presetLock?: HTMLDivElement;
 
     /**
      * Creates a new selector
      * @param elements
      * @param locale
-     * @param descriptionPath locale path
+     * @param descriptionPath locale path, with .description and .selectionPrompt in it
      * @param descriptionArgs
      * @param editCallback
      * @param lockCallback
@@ -76,6 +77,7 @@ export class Selector {
             descriptionArgs
         );
         this.locale = locale;
+        this.localePath = descriptionPath;
         this.localeArgs = descriptionArgs;
 
         if (this.value) {
@@ -88,6 +90,10 @@ export class Selector {
 
         this.editCallback = editCallback;
         this.lockCallback = lockCallback;
+    }
+
+    public get isWindowShown() {
+        return this.windowShown;
     }
 
     public lockSelector(locked: boolean) {
@@ -122,7 +128,7 @@ export class Selector {
         this.locale.bindObjectProperty(
             selectionTitle,
             "textContent",
-            LOCALE_PATH + "channelController.presetSelector.selectionPrompt",
+            this.localePath + ".selectionPrompt",
             this.localeArgs
         );
         selectionWindow.append(selectionTitle);
@@ -273,7 +279,7 @@ export class Selector {
             e.stopPropagation();
             this.hideSelectionMenu();
         });
-        this.isWindowShown = true;
+        this.windowShown = true;
         this.selectRow(this.selectedRow, false);
         if (!isMobile) {
             searchInput.focus();
@@ -286,7 +292,7 @@ export class Selector {
         }
         this.selectionMenu.remove();
         delete this.selectionMenu;
-        this.isWindowShown = false;
+        this.windowShown = false;
         // Leave it clean for the next window
         if (this.menuView) {
             this.menuView.onPick = undefined;
@@ -326,7 +332,7 @@ export class Selector {
             this.mainButton.textContent = text;
         }
 
-        if (this.isWindowShown && this.menuView === this.getView()) {
+        if (this.windowShown && this.menuView === this.getView()) {
             this.selectRow(this.menuView.rowOf(patch), true);
         }
     }
@@ -370,7 +376,7 @@ export class Selector {
             return;
         }
         row.classList.add("voice_selector_selected");
-        if (this.isWindowShown || smooth) {
+        if (this.windowShown || smooth) {
             row.scrollIntoView({
                 behavior: smooth ? "smooth" : "instant",
                 block: "center",

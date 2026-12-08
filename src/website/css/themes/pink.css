@@ -93,6 +93,11 @@
     --synthui-button-enabled-background: #fbdbe7;
     --synthui-button-enabled-color: #a3315f;
     --synthui-button-enabled-text-shadow: none;
+    --user-drum-strip-color: rgba(75, 42, 60, 0.35);
+    --user-drum-key-color: #fffafc;
+    --user-drum-black-key-color: rgba(75, 42, 60, 0.75);
+    --user-drum-key-hover-color: rgba(75, 42, 60, 0.25);
+    --user-drum-black-key-hit-color: #fffafc;
     --voice-selector-background-start: #f7d3e1;
     --voice-selector-background-end: #fffafc;
     --voice-selector-border-color: #d9a3ba;

@@ -451,27 +451,85 @@ export const effectsConfig = {
             description: "Select the User Drum Set you wish to modify."
         },
 
-        showOnlyChanged: {
-            title: "Show Only Changed",
-            description: "Show only the modified keys."
+        followPlaying: {
+            title: "Follow Playing",
+            description:
+                "Select each key as it is played on a drum channel, from a MIDI keyboard or the song."
         },
 
-        params: {
-            key: {
-                title: "Key"
-            },
+        notInUse: {
+            title: "No channel is using this drum set right now.",
+            description:
+                "Select this drum set on the drum channel if you want to hear them.",
+            use: "Use on channel {0}"
+        },
 
+        strip: {
+            description:
+                "Click or drag to select a key. You can also click the key on the main keyboard. Marked keys are changed, and keys flash when played."
+        },
+
+        changed: "Changed",
+
+        tools: {
+            reset: {
+                title: "Reset Key",
+                description: "Restore the default settings of this key."
+            },
+            copy: {
+                title: "Copy",
+                description: "Copy the settings of this key."
+            },
+            paste: {
+                title: "Paste",
+                description: "Apply the copied settings to this key."
+            }
+        },
+
+        keyParams: {
+            preset: {
+                description: "The drum set this key takes its sound from.",
+                selectionPrompt: "Change the source drum set of key {0}"
+            },
+            sourceNoteNumber: {
+                title: "Source Key: ",
+                description:
+                    "The key of the source drum set that this key plays."
+            },
             pitchCoarse: {
-                title: "Note Pitch",
-                description: `Relative pitch tuning of the note on key {0}. 60 is unchanged.`
+                title: "Pitch: ",
+                description: "Pitch offset of this key.",
+                value: "{0} st"
             },
             level: {
-                title: "Level",
+                title: "Level: ",
+                description: "The volume of this key. 120 is unchanged."
+            },
+            pan: {
+                title: "Pan: ",
                 description:
-                    "The volume of the note on key {0}, 120 is unchanged."
+                    "The panning of this key, relative to the channel. Fully left means random pan for every note.",
+                random: "Random"
+            },
+            reverbSend: {
+                title: "Reverb: ",
+                description:
+                    "The Reverb Send Level of the note on key {0}. Multiplicative of channel."
+            },
+            chorusSend: {
+                title: "Chorus: ",
+                description:
+                    "The Chorus Send Level of the note on key {0}. Multiplicative of channel."
+            },
+            variationSend: {
+                // Variation is global name, delay is for GS
+                title: "Delay: ",
+                description:
+                    "The Delay Send Level of the note on key {0}. Multiplicative of channel."
             },
             assignGroup: {
-                title: "Assign Group",
+                title: "Assign Group: ",
+                off: "Off",
                 description:
                     // Yoinked from sc 8850 manual
                     "Each Instrument can be given a number, and instruments with the identical number " +
@@ -484,47 +542,14 @@ export const effectsConfig = {
                     "closed hi-hat sound, these two sounds could be set to the same Assign group (the " +
                     "same number) so that they would not sound together."
             },
-
-            pan: {
-                title: "Pan",
-                description:
-                    "The panning of the note on key {0}, relative to channel. A value of 64 means no change and 0 enables random pan for every note."
-            },
-
-            reverbSend: {
-                title: "Reverb Send",
-                description:
-                    "The Reverb Send Level of the note on key {0}. Multiplicative of channel."
-            },
-            chorusSend: {
-                title: "Chorus Send",
-                description:
-                    "The Chorus Send Level of the note on key {0}. Multiplicative of channel."
-            },
-            variationSend: {
-                // Variation is global name, delay is for GS
-                title: "Delay Send",
-                description:
-                    "The Delay Send Level of the note on key {0}. Multiplicative of channel."
-            },
             rxNoteOn: {
-                title: "Rx. Note On",
-                description:
-                    "Allows/disallows reception of Note On messages on key {0}."
+                title: "Receive Note On",
+                description: "If disabled, this key does not play."
             },
             rxNoteOff: {
-                title: "Rx. Note Off",
+                title: "Receive Note Off",
                 description:
                     "If enabled, drum notes instantly cut off when a Note Off is received on key {0}."
-            },
-            preset: {
-                title: "Preset",
-                description: "The preset key {0} will use."
-            },
-            sourceNoteNumber: {
-                title: "Source Note Number",
-                description:
-                    "The MIDI Note Number of the source drum set. Note {0} will play a sound on this note from the selected drum set."
             }
         }
     }

@@ -443,27 +443,86 @@ export const effectsConfig = {
             description: "Wybierz zestaw perkusji, który chcesz zmodyfikować."
         },
 
-        showOnlyChanged: {
-            title: "Pokaż tylko zmiany",
-            description: "Pokaż tylko zmodyfikowane klawisze."
+        followPlaying: {
+            title: "Śledź granie",
+            description:
+                "Zaznaczaj każdy klawisz grany na kanale perkusji, z klawiatury MIDI lub z utworu."
         },
 
-        params: {
-            key: {
-                title: "Klawisz"
-            },
+        notInUse: {
+            title: "Żaden kanał nie używa tego zestawu perkusji, więc zmian nie słychać.",
+            description:
+                "Wybierz ten zestaw perkusji na kanale perkusji. Utwór może go zmienić z powrotem własnymi zmianami programu.",
+            use: "Użyj na kanale {0}"
+        },
 
+        strip: {
+            description:
+                "Kliknij lub przeciągnij, aby wybrać klawisz. Możesz też kliknąć klawisz na głównej klawiaturze. Oznaczone klawisze są zmienione, a grane klawisze migają."
+        },
+
+        changed: "Zmieniony",
+
+        tools: {
+            reset: {
+                title: "Resetuj klawisz",
+                description: "Przywróć domyślne ustawienia tego klawisza."
+            },
+            copy: {
+                title: "Kopiuj",
+                description: "Skopiuj ustawienia tego klawisza."
+            },
+            paste: {
+                title: "Wklej",
+                description: "Zastosuj skopiowane ustawienia do tego klawisza."
+            }
+        },
+
+        keyParams: {
+            preset: {
+                description:
+                    "Zestaw perkusji, z którego ten klawisz bierze dźwięk.",
+                selectionPrompt: "Zmień źródłowy zestaw perkusji klawisza {0}"
+            },
+            sourceNoteNumber: {
+                title: "Klawisz źródłowy: ",
+                description:
+                    "Klawisz źródłowego zestawu perkusji, który gra ten klawisz."
+            },
             pitchCoarse: {
-                title: "Wysokość nuty",
-                description: `Względne strojenie wysokości dźwięku nuty na klawiszu {0}. 60 oznacza brak zmiany.`
+                title: "Wysokość: ",
+                description: "Przesunięcie wysokości dźwięku tego klawisza.",
+                value: "{0} półt."
             },
             level: {
-                title: "Poziom",
+                title: "Poziom: ",
+                description: "Głośność tego klawisza. 120 oznacza brak zmiany."
+            },
+            pan: {
+                title: "Stereo: ",
                 description:
-                    "Głośność nuty na klawiszu {0}, 120 oznacza brak zmiany."
+                    "Panorama tego klawisza, względem kanału. Skrajnie w lewo oznacza losową panoramę dla każdej nuty.",
+                random: "Losowo"
+            },
+            reverbSend: {
+                title: "Pogłos: ",
+                description:
+                    "Poziom wysyłki do pogłosu tego klawisza. Mnoży poziom kanału."
+            },
+            chorusSend: {
+                title: "Chór: ",
+                description:
+                    "Poziom wysyłki do chóru tego klawisza. Mnoży poziom kanału."
+            },
+            variationSend: {
+                // Variation is global name, delay is for GS
+                title: "Opóźnienie: ",
+                description:
+                    "Poziom wysyłki do opóźnienia tego klawisza. Mnoży poziom kanału."
             },
             assignGroup: {
-                title: "Grupa",
+                title: "Grupa: ",
+                off: "Wył.",
                 description:
                     "Każdemu instrumentowi można nadać numer, a instrumenty o identycznym numerze " +
                     "są traktowane jako grupa przypisań. Żadne dwa instrumenty z tej samej grupy przypisań " +
@@ -475,47 +534,14 @@ export const effectsConfig = {
                     "te dwa dźwięki mogłyby być przypisane do tej samej grupy przypisań (tego samego numeru), " +
                     "dzięki czemu nie brzmiałyby razem."
             },
-
-            pan: {
-                title: "Stereo",
-                description:
-                    "Poziom stereo nuty na klawiszu {0}, względem kanału. Wartość 64 oznacza brak zmiany, a 0 włącza losową panoramę dla każdej nuty."
-            },
-
-            reverbSend: {
-                title: "Wysyłka do pogłosu",
-                description:
-                    "Poziom wysyłki do efektu pogłosu nuty na klawiszu {0}. Mnożnik kanału."
-            },
-            chorusSend: {
-                title: "Wysyłka do chóru",
-                description:
-                    "Poziom wysyłki do efektu chóru nuty na klawiszu {0}. Mnożnik kanału."
-            },
-            variationSend: {
-                // Variation is global name, delay is for GS
-                title: "Wysyłka do opóźnienia",
-                description:
-                    "Poziom wysyłki do efektu opóźnienia nuty na klawiszu {0}. Mnożnik kanału."
-            },
             rxNoteOn: {
-                title: "Odb. Note On",
-                description:
-                    "Zezwala/zabrania odbierania wiadomości Note On na klawiszu {0}."
+                title: "Odbieraj Note On",
+                description: "Jeśli wyłączone, ten klawisz nie gra."
             },
             rxNoteOff: {
-                title: "Odb. Note Off",
+                title: "Odbieraj Note Off",
                 description:
-                    "Jeśli włączone, nuty perkusji są natychmiast odcinane po odebraniu Note Off na klawiszu {0}."
-            },
-            preset: {
-                title: "Patch",
-                description: "Patch (instrument), którego użyje klawisz {0}."
-            },
-            sourceNoteNumber: {
-                title: "Źródłowy numer nuty",
-                description:
-                    "Numer nuty MIDI źródłowego zestawu perkusji. Nut {0} odtworzy dźwięk tej nuty z wybranego zestawu perkusji."
+                    "Jeśli włączone, ten klawisz jest natychmiast odcinany po odebraniu Note Off."
             }
         }
     }

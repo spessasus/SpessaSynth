@@ -5,5 +5,6 @@ export const UPDATE_NAME = "v4.4.0 The XG Update";
  */
 export const WHATS_NEW: string[] = [
     `SFe 4 format v3!`,
-    `Many bug fixes!`
+    `Many bug fixes!`,
+    `New User Drum Set Editor!`
 ] as const;

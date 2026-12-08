@@ -94,6 +94,11 @@
     --synthui-button-enabled-background: #083317;
     --synthui-button-enabled-color: #d8ffe0;
     --synthui-button-enabled-text-shadow: 0 0 6px #35ff6d;
+    --user-drum-strip-color: #010d05;
+    --user-drum-key-color: rgba(141, 250, 166, 0.38);
+    --user-drum-black-key-color: rgba(141, 250, 166, 0.12);
+    --user-drum-key-hover-color: rgba(141, 250, 166, 0.6);
+    --user-drum-black-key-hit-color: #8dfaa6;
     --voice-selector-background-start: rgba(8, 38, 19, 0.85);
     --voice-selector-background-end: rgba(1, 13, 5, 0.85);
     --voice-selector-border-color: #0f2e18;

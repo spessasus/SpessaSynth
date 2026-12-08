@@ -789,8 +789,11 @@ export class SynthesizerUI {
             this.userDrumSetEditor = new UserDrumSetEditor(
                 this.synth,
                 this.locale,
-                LOCALE_PATH + "effectsConfig.userDrumSet."
+                LOCALE_PATH + "effectsConfig.userDrumSet.",
+                () => this.isShown
             );
+            this.keyboard.onNotePressed = (midiNote) =>
+                this.userDrumSetEditor.pickKey(this.keyboard.channel, midiNote);
 
             this.effectConfigs = {
                 reverb: reverbController,
@@ -852,6 +855,7 @@ export class SynthesizerUI {
                         value: snapshot.gsEqualizerProcessor[p]
                     });
                 }
+                this.userDrumSetEditor.loadSets(snapshot.userDrumSets);
             });
             this.mainControllerDiv.append(channelController);
             this.mainControllerDiv.append(this.tabs.gsReverb);

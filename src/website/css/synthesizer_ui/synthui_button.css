@@ -33,6 +33,11 @@
     transform: scale(var(--active-scale));
 }
 
+.synthui_button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .synthui_button.enabled_bg {
     background: var(--border-color);
 }
@@ -54,10 +59,6 @@
     -moz-appearance: textfield;
     font-size: 1rem;
     border-radius: var(--primary-border-radius);
-}
-
-td .synthui_input input {
-    width: 100%;
 }
 
 .synthui_button_group {

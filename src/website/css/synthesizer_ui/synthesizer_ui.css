@@ -1,6 +1,7 @@
 @import "voice_meter.css";
 @import "voice_selector.css";
 @import "synthui_button.css";
+@import "user_drum_set_editor.css";
 
 #synthesizer_controls {
     --voice-meter-height: 2.5em;
@@ -92,23 +93,6 @@
 
 .synthui_port_group.collapsed {
     transform: scale(1, 0);
-}
-
-.synthui_table_wrapper {
-    overflow-y: auto;
-    display: block;
-}
-
-.synthui_table_wrapper table {
-    width: 100%;
-}
-
-.synthui_table_wrapper th {
-    width: min-content;
-}
-
-.synthui_table_wrapper tr.changed * {
-    border-color: var(--primary-color);
 }
 
 .controller_element {
