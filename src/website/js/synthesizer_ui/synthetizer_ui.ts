@@ -60,6 +60,11 @@ import { createXGEffectController } from "./methods/create_xg_effect_controller.
 import { appendNewController } from "./methods/append_new_controller.ts";
 import { PresetListView } from "./methods/preset_list_view.ts";
 import { UserDrumSetEditor } from "./methods/user_drum_set_editor.ts";
+import {
+    createTabs,
+    type SynthUITab,
+    updateTabButtons
+} from "./methods/tabs.ts";
 import type { LiveRenderer } from "../renderer/live/live_renderer.ts";
 import {
     createConvolverModeToggle,
@@ -101,7 +106,7 @@ export interface ChannelController {
 
 export const ICON_SIZE = 32;
 
-const controllerGroups: Record<string, ChannelControllerKey[]> = {
+const controllerGroups = {
     effects: [
         MIDIControllers.reverbDepth,
         MIDIControllers.chorusDepth,
@@ -124,7 +129,7 @@ const controllerGroups: Record<string, ChannelControllerKey[]> = {
     ],
     velocitySense: ["velocitySenseDepth", "velocitySenseOffset"],
     systemParameters: ["systemKeyShift", "systemFineTune", "gain"]
-} as const;
+} as const satisfies Record<string, readonly ChannelControllerKey[]>;
 
 export type ControllerGroup = keyof typeof controllerGroups;
 
@@ -156,24 +161,9 @@ export class SynthesizerUI {
     protected readonly volumeController: Meter;
     protected readonly panController: Meter;
     protected readonly transposeController: Meter;
-    protected readonly mainMeters: Meter[];
-    protected readonly mainButtons: HTMLElement[];
     protected readonly mainControllerDiv: HTMLDivElement;
     protected controllers: ChannelController[] = [];
-    protected readonly tabs: {
-        channels: HTMLElement;
-        gsReverb: HTMLElement;
-        gsChorus: HTMLElement;
-        gsDelay: HTMLElement;
-        gsEqualizer: HTMLElement;
-        gsInsertion: HTMLElement;
-        xgReverb: HTMLElement;
-        xgChorus: HTMLElement;
-        xgVariation: HTMLElement;
-        xgInsertion: HTMLElement;
-        configuration: HTMLElement;
-        gsUserDrumSet: HTMLElement;
-    };
+    protected readonly tabs: Record<SynthUITab, HTMLElement>;
     protected readonly effectConfigs: {
         reverb: GSReverbController;
         chorus: GSChorusController;
@@ -192,7 +182,14 @@ export class SynthesizerUI {
     protected portDescriptors: HTMLDivElement[] = [];
     protected readonly soloChannels = new Set<number>();
     protected readonly mainDivWrapper: HTMLDivElement;
-    protected readonly groupSelector: HTMLSelectElement;
+    protected currentGroup: ControllerGroup = "effects";
+    protected currentTab: SynthUITab = "channels";
+    protected readonly tabButtons = new Map<SynthUITab, HTMLButtonElement>();
+    protected readonly tabList;
+    protected readonly groupButtons = new Map<
+        ControllerGroup,
+        HTMLButtonElement
+    >();
     protected readonly uiDiv: HTMLDivElement;
     protected showOnlyUsedEnabled = false;
     protected isShown = false;
@@ -262,10 +259,6 @@ export class SynthesizerUI {
 
         // Create main controller
         {
-            // Control wrapper
-            const controlsWrapper = document.createElement("div");
-            controlsWrapper.classList.add("controls_wrapper");
-
             /**
              * Voice meter
              */
@@ -491,143 +484,30 @@ export class SynthesizerUI {
                 resetButtons.append(resetButton);
             }
 
-            // Show only used
-            const showOnlyUsedButton = document.createElement("button");
-            this.locale.bindObjectProperty(
-                showOnlyUsedButton,
-                "textContent",
-                LOCALE_PATH + "showOnlyUsed.title"
-            );
-            this.locale.bindTooltip(
-                showOnlyUsedButton,
-                LOCALE_PATH + "showOnlyUsed.description"
-            );
-            showOnlyUsedButton.classList.add(
-                "synthui_button",
-                "main_controller_element"
-            );
-            showOnlyUsedButton.addEventListener("click", () => {
-                this.showOnlyUsedEnabled = !this.showOnlyUsedEnabled;
-                showOnlyUsedButton.classList.toggle("enabled");
-                this.setOnlyUsedControllersVisible(this.showOnlyUsedEnabled);
-            });
-
-            // Shown CC group selector
-            const groupSelector = document.createElement("select");
-            groupSelector.classList.add(
-                "synthui_button",
-                "main_controller_element"
-            );
-            // Create all the options
-            for (const option of Object.keys(controllerGroups)) {
-                const optionElement = document.createElement("option");
-                optionElement.value = option;
-                this.locale.bindObjectProperty(
-                    optionElement,
-                    "textContent",
-                    LOCALE_PATH + "channelController.groupSelector." + option
-                );
-                groupSelector.append(optionElement);
-            }
-
-            groupSelector.addEventListener("change", () => {
-                this.showControllerGroup(groupSelector.value);
-            });
-            this.groupSelector = groupSelector;
-
             /**
-             * Tab selector
+             * Tab strip, the buttons are added with the tabs
              */
-            const tabSelector = document.createElement("select");
-            tabSelector.classList.add(
-                "main_controller_element",
-                "synthui_button"
+            const tabStrip = document.createElement("div");
+            tabStrip.classList.add("synthui_tab_strip");
+            this.tabList = document.createElement("div");
+            this.tabList.classList.add("synthui_tab_list");
+            this.tabList.setAttribute("role", "tablist");
+            tabStrip.append(this.tabList);
+
+            const stripFill = document.createElement("div");
+            stripFill.classList.add("synthui_tab_strip_fill");
+            tabStrip.append(stripFill);
+
+            // Controls that must stay reachable from every tab
+            const masterControls = document.createElement("div");
+            masterControls.classList.add("synthui_master_controls");
+            masterControls.append(
+                this.volumeController.div,
+                this.transposeController.div,
+                midiPanicButton,
+                resetButtons
             );
-
-            // Tabs
-            {
-                // MIDI Channels (default)
-                const channels = document.createElement("option");
-                channels.value = "channels";
-                this.locale.bindObjectProperty(
-                    channels,
-                    "textContent",
-                    LOCALE_PATH + "tabs.channels"
-                );
-                tabSelector.append(channels);
-
-                // Configuration
-                const configuration = document.createElement("option");
-                configuration.value = "configuration";
-                this.locale.bindObjectProperty(
-                    configuration,
-                    "textContent",
-                    LOCALE_PATH + "tabs.configuration"
-                );
-                tabSelector.append(configuration);
-
-                // Effects, shown only for their system
-                const createEffectTabs = (names: string[], isXG: boolean) =>
-                    names.map((name) => {
-                        const option = document.createElement("option");
-                        option.value = name;
-                        this.locale.bindObjectProperty(
-                            option,
-                            "textContent",
-                            LOCALE_PATH + "tabs." + name
-                        );
-                        option.hidden =
-                            (this.synth.midiParameters.system === "xg") !==
-                            isXG;
-                        tabSelector.append(option);
-                        return option;
-                    });
-                const gsTabs = createEffectTabs(
-                    [
-                        "gsReverb",
-                        "gsChorus",
-                        "gsDelay",
-                        "gsEqualizer",
-                        "gsInsertion"
-                    ],
-                    false
-                );
-                const xgTabs = createEffectTabs(
-                    ["xgReverb", "xgChorus", "xgVariation", "xgInsertion"],
-                    true
-                );
-                gsTabs.push(...createEffectTabs(["gsUserDrumSet"], false));
-                // An open tab stays open, only the option gets hidden
-                this.synth.eventHandler.addEvent(
-                    "globalParamChange",
-                    "synthui-system-change",
-                    (e) => {
-                        if (e.parameter !== "system") {
-                            return;
-                        }
-                        for (const option of gsTabs) {
-                            option.hidden = e.value === "xg";
-                        }
-                        for (const option of xgTabs) {
-                            option.hidden = e.value !== "xg";
-                        }
-                    }
-                );
-
-                tabSelector.addEventListener("change", () => {
-                    const selectedTab =
-                        tabSelector.value as keyof typeof this.tabs;
-                    for (const el of this.mainControllerDiv.querySelectorAll<HTMLElement>(
-                        ".synthui_tab"
-                    )) {
-                        Ut.hide(el);
-                    }
-                    // Hide group selector (and show only used) if needed
-                    Ut.toggle(groupSelector, selectedTab === "channels");
-                    Ut.toggle(showOnlyUsedButton, selectedTab === "channels");
-                    Ut.show(this.tabs[selectedTab]);
-                });
-            }
+            tabStrip.append(masterControls);
 
             /**
              * Main controller
@@ -653,39 +533,10 @@ export class SynthesizerUI {
                 this.toggleVisibility();
             });
 
-            // Meters
-            controlsWrapper.append(this.volumeController.div);
-            controlsWrapper.append(this.panController.div);
-            controlsWrapper.append(this.transposeController.div);
-            // Buttons
-            controlsWrapper.append(midiPanicButton);
-            controlsWrapper.append(resetButtons);
-
-            // MIDI Channel specific
-            controlsWrapper.append(showOnlyUsedButton);
-            controlsWrapper.append(groupSelector);
-
-            // Tab selector
-            controlsWrapper.append(tabSelector);
-
-            this.mainMeters = [
-                this.volumeController,
-                this.panController,
-                this.transposeController,
-                this.voiceMeter
-            ];
-            this.mainButtons = [
-                midiPanicButton,
-                resetButtons,
-                showOnlyUsedButton,
-                tabSelector,
-                groupSelector,
-                showControllerButton
-            ];
             // Main synth div
             this.uiDiv.append(this.voiceMeter.div);
             this.uiDiv.append(showControllerButton);
-            controller.append(controlsWrapper);
+            controller.append(tabStrip);
             this.mainControllerDiv = controller;
         }
 
@@ -772,6 +623,56 @@ export class SynthesizerUI {
                 "main_channel_controller",
                 "synthui_tab"
             );
+            const channelToolbar = document.createElement("div");
+            channelToolbar.classList.add("synthui_channel_toolbar");
+            // Show only used
+            const showOnlyUsedButton = document.createElement("button");
+            this.locale.bindObjectProperty(
+                showOnlyUsedButton,
+                "textContent",
+                LOCALE_PATH + "showOnlyUsed.title"
+            );
+            this.locale.bindTooltip(
+                showOnlyUsedButton,
+                LOCALE_PATH + "showOnlyUsed.description"
+            );
+            showOnlyUsedButton.classList.add(
+                "synthui_group_button",
+                "synthui_group_toggle"
+            );
+            showOnlyUsedButton.setAttribute("aria-pressed", "false");
+            showOnlyUsedButton.addEventListener("click", () => {
+                this.showOnlyUsedEnabled = !this.showOnlyUsedEnabled;
+                showOnlyUsedButton.classList.toggle(
+                    "enabled",
+                    this.showOnlyUsedEnabled
+                );
+                showOnlyUsedButton.setAttribute(
+                    "aria-pressed",
+                    String(this.showOnlyUsedEnabled)
+                );
+                this.setOnlyUsedControllersVisible(this.showOnlyUsedEnabled);
+            });
+
+            // Controller groups, a row at the top of the channels tab
+            for (const group of Object.keys(
+                controllerGroups
+            ) as ControllerGroup[]) {
+                const button = document.createElement("button");
+                button.classList.add("synthui_group_button");
+                this.locale.bindObjectProperty(
+                    button,
+                    "textContent",
+                    LOCALE_PATH + "channelController.groupSelector." + group
+                );
+                button.addEventListener("click", () =>
+                    this.showControllerGroup(group)
+                );
+                this.groupButtons.set(group, button);
+                channelToolbar.append(button);
+            }
+            channelToolbar.append(showOnlyUsedButton);
+            channelController.append(channelToolbar);
 
             // Advanced configuration
             const configuration = createAdvancedConfiguration.call(this);
@@ -848,18 +749,7 @@ export class SynthesizerUI {
                 }
                 this.userDrumSetEditor.loadSets(snapshot.userDrumSets);
             });
-            this.mainControllerDiv.append(channelController);
-            this.mainControllerDiv.append(this.tabs.gsReverb);
-            this.mainControllerDiv.append(chorusController.wrapper);
-            this.mainControllerDiv.append(delayController.wrapper);
-            this.mainControllerDiv.append(equalizerController.wrapper);
-            this.mainControllerDiv.append(insertionController.wrapper);
-            this.mainControllerDiv.append(xgReverbController.wrapper);
-            this.mainControllerDiv.append(xgChorusController.wrapper);
-            this.mainControllerDiv.append(xgVariationController.wrapper);
-            this.mainControllerDiv.append(xgInsertionController.wrapper);
-            this.mainControllerDiv.append(configuration);
-            this.mainControllerDiv.append(this.userDrumSetEditor.wrapper);
+            createTabs.call(this);
         }
 
         // Create channel controllers
@@ -1002,7 +892,20 @@ export class SynthesizerUI {
         }
     }
 
+    public selectTab(tab: SynthUITab) {
+        this.currentTab = tab;
+        for (const [t, panel] of Object.entries(this.tabs)) {
+            Ut.toggle(panel, t === tab);
+        }
+        updateTabButtons.call(this);
+    }
+
     public showControllerGroup(groupType: ControllerGroup) {
+        this.currentGroup = groupType;
+        for (const [group, button] of this.groupButtons) {
+            button.classList.toggle("active", group === groupType);
+            button.setAttribute("aria-pressed", String(group === groupType));
+        }
         for (const cc of Object.values(
             controllerGroups
         ) as (readonly MIDIController[])[]) {

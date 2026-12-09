@@ -99,6 +99,12 @@ export function createAdvancedConfiguration(
     );
     wrapper.append(effectSubtitle);
 
+    // Master pan, changed too rarely to sit next to the tabs
+    const globalControls = document.createElement("div");
+    globalControls.classList.add("synthui_global_controls");
+    globalControls.append(this.panController.div);
+    wrapper.append(globalControls);
+
     // Buttons, selects, inputs
     {
         const paramWrapper = document.createElement("div");

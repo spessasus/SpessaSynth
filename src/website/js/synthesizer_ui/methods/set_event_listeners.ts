@@ -115,7 +115,7 @@ export function setEventListeners(this: SynthesizerUI) {
         "synthui-new-channel",
         () => {
             appendNewController.call(this, this.controllers.length);
-            this.showControllerGroup(this.groupSelector.value);
+            this.showControllerGroup(this.currentGroup);
             this.effectConfigs.insertion.addNewChannel();
             this.effectConfigs.equalizer.addNewChannel();
             this.effectConfigs.xgVariation.addNewChannel();
