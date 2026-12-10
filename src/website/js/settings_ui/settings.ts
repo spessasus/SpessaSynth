@@ -387,6 +387,29 @@ export class SpessaSynthSettings {
                 showVisualPitch: document.querySelector<HTMLInputElement>(
                     "#visual_pitch_toggler"
                 )!,
+                renderParticles:
+                    document.querySelector<HTMLInputElement>(
+                        "#particles_toggler"
+                    )!,
+                particleSettings:
+                    document.querySelector<HTMLDivElement>(
+                        "#particle_settings"
+                    )!,
+                particleAmount: document.querySelector<HTMLInputElement>(
+                    "#particle_amount_slider"
+                )!,
+                particleHeight: document.querySelector<HTMLInputElement>(
+                    "#particle_height_slider"
+                )!,
+                particleSize: document.querySelector<HTMLInputElement>(
+                    "#particle_size_slider"
+                )!,
+                particleWidth: document.querySelector<HTMLInputElement>(
+                    "#particle_width_slider"
+                )!,
+                particleBrightness: document.querySelector<HTMLInputElement>(
+                    "#particle_brightness_slider"
+                )!,
                 renderDotDisplay: document.querySelector<HTMLInputElement>(
                     "#dot_display_toggler"
                 )!,

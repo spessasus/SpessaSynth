@@ -78,6 +78,37 @@ export const rendererSettingsLocale = {
             "Włącz pokazywanie aktualnych nazw instrumentów dla każdego kształtu fali"
     },
 
+    toggleRenderingParticles: {
+        title: "Pokaż cząsteczki nut",
+        description:
+            "Włącz cząsteczki przypominające ogień, wylatujące z nut przy ich naciśnięciu"
+    },
+
+    particleAmount: {
+        title: "Ilość cząsteczek",
+        description: "Ile cząsteczek wylatuje z każdego naciśniętego klawisza"
+    },
+
+    particleHeight: {
+        title: "Wysokość cząsteczek",
+        description: "Jak wysoko lecą cząsteczki"
+    },
+
+    particleSize: {
+        title: "Rozmiar cząsteczek",
+        description: "Rozmiar cząsteczek"
+    },
+
+    particleWidth: {
+        title: "Szerokość cząsteczek",
+        description: "Jak daleko cząsteczki rozchodzą się na boki"
+    },
+
+    particleBrightness: {
+        title: "Jasność cząsteczek",
+        description: "Jak jasne są cząsteczki"
+    },
+
     toggleRenderingDotDisplay: {
         title: "Pokaż obrazki XG/GS",
         description: "Włącz rysowanie obrazków Dot Matrix w plikach MIDI XG/GS"

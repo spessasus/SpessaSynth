@@ -129,6 +129,37 @@ export const settingsHtml = `
         </div>
         
         <div class='switch_label setting'>
+            <label for='particles_toggler' translate-path-title='locale.settings.rendererSettings.toggleRenderingParticles'></label>
+            <label class='switch'>
+                <input type='checkbox' id='particles_toggler'>
+                <span class='switch_slider'></span>
+            </label>
+        </div>
+
+        <div id='particle_settings' class='hidden'>
+            <div class='setting setting_slider_row'>
+            <label translate-path-title='locale.settings.rendererSettings.particleAmount'></label>
+            <spessarange min='10' max='300' value='100' class='settings_slider' input_id='particle_amount_slider' units='%'></spessarange>
+            </div>
+            <div class='setting setting_slider_row'>
+            <label translate-path-title='locale.settings.rendererSettings.particleHeight'></label>
+            <spessarange min='10' max='300' value='100' class='settings_slider' input_id='particle_height_slider' units='%'></spessarange>
+            </div>
+            <div class='setting setting_slider_row'>
+            <label translate-path-title='locale.settings.rendererSettings.particleSize'></label>
+            <spessarange min='10' max='300' value='100' class='settings_slider' input_id='particle_size_slider' units='%'></spessarange>
+            </div>
+            <div class='setting setting_slider_row'>
+            <label translate-path-title='locale.settings.rendererSettings.particleWidth'></label>
+            <spessarange min='10' max='300' value='100' class='settings_slider' input_id='particle_width_slider' units='%'></spessarange>
+            </div>
+            <div class='setting setting_slider_row'>
+            <label translate-path-title='locale.settings.rendererSettings.particleBrightness'></label>
+            <spessarange min='10' max='140' value='100' class='settings_slider' input_id='particle_brightness_slider' units='%'></spessarange>
+            </div>
+        </div>
+        
+        <div class='switch_label setting'>
             <label for='dot_display_toggler' translate-path-title='locale.settings.rendererSettings.toggleRenderingDotDisplay'></label>
             <label class='switch'>
                 <input type='checkbox' checked id='dot_display_toggler'>

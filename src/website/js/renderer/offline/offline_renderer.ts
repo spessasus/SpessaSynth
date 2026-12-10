@@ -384,6 +384,12 @@ export class OfflineRenderer extends BaseRenderer {
         if (this.renderDotDisplay) {
             this.dotMatrix.advance(t);
         }
+        // Lanes skip the frames of other lanes, so the particles keep going here
+        // Otherwise they would all vanish at the start of every segment
+        if (this.renderParticles && !this.highPerformanceMode) {
+            this.calculateRenderArea();
+            this.updateParticles(t);
+        }
         this.keyboard.pruneReleasedKeys(t);
     }
 

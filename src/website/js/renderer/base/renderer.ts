@@ -1,5 +1,6 @@
 import { calculateRGB, RGBAOpacity } from "../../utils/calculate_rgb.js";
 import { renderFullFrame } from "./render.js";
+import { updateParticles } from "./update_particles.ts";
 import { computeNotePositions } from "./compute_note_positions.js";
 import {
     calculateGridDimensions,
@@ -30,6 +31,8 @@ import {
     updateXGRouting
 } from "./xg_insertion_labels.ts";
 import { gsInsertionEffectData } from "../../effects/gs_effect_params.ts";
+import { NoteParticles } from "./note_particles.ts";
+import { themeList } from "../../themes/theme_list.ts";
 
 /**
  * BaseRenderer.js
@@ -57,6 +60,12 @@ export interface RendererSnapshot {
     showPresetNames: boolean;
     drawActiveNotes: boolean;
     showVisualPitch: boolean;
+    renderParticles: boolean;
+    particleAmount: number;
+    particleHeight: number;
+    particleSize: number;
+    particleBrightness: number;
+    particleWidth: number;
     renderDotDisplay: boolean;
     renderOnlyUsed: boolean;
     stabilizeWaveforms: boolean;
@@ -180,6 +189,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
     public renderNotes = true;
     public drawActiveNotes = true;
     public showVisualPitch = true;
+    public renderParticles = false;
     public renderDotDisplay = true;
     public renderOnlyUsed = false;
     public showFps = true;
@@ -203,6 +213,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
      * The renderer's attached keyboard.
      */
     public readonly keyboard: K;
+    public readonly noteParticles;
     public readonly canvas: HTMLCanvasElement | OffscreenCanvas;
     /**
      * Forces a single frame to be rendered
@@ -255,6 +266,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
     protected readonly voicesPlaying = new Array<boolean>(16).fill(false);
     protected readonly colors = new Array<RendererColor>();
     protected readonly renderFullFrame = renderFullFrame.bind(this);
+    protected readonly updateParticles = updateParticles.bind(this);
     protected readonly computeNotePositions = computeNotePositions.bind(this);
     protected readonly renderWaveforms = renderWaveforms.bind(this);
     protected readonly renderSingleWaveform = renderSingleWaveform.bind(this);
@@ -336,6 +348,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         this.keyboard = keyboard;
 
         this.dotMatrix = new DotMatrixDisplay(ctx, canvasFactory);
+        this.noteParticles = new NoteParticles(canvasFactory);
 
         // Note colors
         this.computeColors(channelColors);
@@ -517,6 +530,12 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
             showPresetNames: this.showPresetNames,
             drawActiveNotes: this.drawActiveNotes,
             showVisualPitch: this.showVisualPitch,
+            renderParticles: this.renderParticles,
+            particleAmount: this.noteParticles.amount,
+            particleHeight: this.noteParticles.height,
+            particleSize: this.noteParticles.size,
+            particleBrightness: this.noteParticles.brightness,
+            particleWidth: this.noteParticles.width,
             renderDotDisplay: this.renderDotDisplay,
             renderOnlyUsed: this.renderOnlyUsed,
             stabilizeWaveforms: this.stabilizeWaveforms,
@@ -548,6 +567,12 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         this.showPresetNames = snapshot.showPresetNames;
         this.drawActiveNotes = snapshot.drawActiveNotes;
         this.showVisualPitch = snapshot.showVisualPitch;
+        this.renderParticles = snapshot.renderParticles;
+        this.noteParticles.amount = snapshot.particleAmount;
+        this.noteParticles.height = snapshot.particleHeight;
+        this.noteParticles.size = snapshot.particleSize;
+        this.noteParticles.brightness = snapshot.particleBrightness;
+        this.noteParticles.width = snapshot.particleWidth;
         this.renderDotDisplay = snapshot.renderDotDisplay;
         this.renderOnlyUsed = snapshot.renderOnlyUsed;
         this.stabilizeWaveforms = snapshot.stabilizeWaveforms;
@@ -668,6 +693,9 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
             "#000"
         );
         this.canvasBackgroundEnd = readValue("--canvas-background-end", "#000");
+        // Adding the light only works on a dark background
+        this.noteParticles.additive =
+            themeList[theme as keyof typeof themeList]?.type !== "light";
         this.canvasOverlayColor = readValue(
             "--background-image-overlay",
             "rgba(0, 0, 0, 0.8)"
@@ -739,6 +767,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
 
     protected computeColors(colors: string[]) {
         this.colors.length = 0;
+        this.noteParticles.setColors(colors);
         this.colorRenderWidth = this.width;
         this.colorRenderHeight = this.height;
         for (

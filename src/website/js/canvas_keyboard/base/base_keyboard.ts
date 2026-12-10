@@ -185,6 +185,16 @@ export class BaseKeyboard {
     }
 
     /**
+     * The pressed keys of each MIDI note, including the released ones still animating.
+     */
+    public get pressed() {
+        return this.pressedKeys as ReadonlyMap<
+            number,
+            readonly Readonly<PressedKey>[]
+        >;
+    }
+
+    /**
      * Height of the keyboard, relative to its orientation
      * @protected
      */
@@ -311,6 +321,8 @@ export class BaseKeyboard {
         this.bounds = bounds;
         const { width, height } = bounds;
         if (!this.shown || width <= 0 || height <= 0) {
+            // The released keys still need removing, the particles go over the pressed keys every frame
+            this.pruneReleasedKeys(time);
             return;
         }
 

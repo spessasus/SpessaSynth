@@ -476,7 +476,9 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
             this.synth.voiceCount === 0 &&
             !this.forceRenderOneFrame &&
             !this.rangeTransition &&
-            !this.keyboard.forceRenderOneFrame;
+            !this.keyboard.forceRenderOneFrame &&
+            // Let the last particles burn out
+            !(this.renderParticles && this.noteParticles.active);
         let forceStraight = false;
         if (!this.renderBool || nothingToDo) {
             if (this.hasRenderedNoVoices) {
