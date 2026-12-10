@@ -1,0 +1,24 @@
+.synthui_root {
+    --voice-meter-height: 2.5em;
+    --synthui-border-radius: var(--primary-border-radius);
+    --synthui-margin: 0.2em;
+    --synthui-icon-border-color: var(--edge-strong-color);
+    height: 80%;
+    padding: 0 2%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+}
+
+.synthui_control {
+    position: relative;
+    height: var(--voice-meter-height);
+    flex: 1;
+    border-radius: var(--synthui-border-radius);
+    margin: var(--synthui-margin);
+}
+
+.synthui_row {
+    display: flex;
+    flex-wrap: wrap;
+}

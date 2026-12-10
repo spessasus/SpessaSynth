@@ -1,0 +1,72 @@
+.synthui_port_group {
+    transition: transform 0.3s ease;
+    transform-origin: top center;
+}
+
+.synthui_port_group.collapsed {
+    transform: scale(1, 0);
+}
+
+.synthui_port_descriptor {
+    font-weight: bold;
+    font-style: italic;
+    font-size: 1.2rem;
+    padding: 0.3rem;
+    cursor: pointer;
+}
+
+.synthui_port_descriptor:hover {
+    color: var(--text-hover-color);
+    text-shadow: 0 0 5px var(--text-glow-color);
+}
+
+.synthui_channel_strip {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    transition: 0.2s ease;
+}
+
+.synthui_channel_strip.no_voices {
+    filter: brightness(0.8);
+}
+
+.synthui_channel_toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.3em;
+    padding: 0.25em 0;
+}
+
+.synthui_group_button {
+    background: none;
+    border: 1px solid var(--edge-strong-color);
+    border-radius: var(--synthui-border-radius);
+    color: var(--synthui-button-color);
+    font-size: 0.9em;
+    padding: 0.1em 0.75em;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.synthui_group_button:hover {
+    color: var(--synthui-button-hover-color);
+    background: var(--synthui-button-hover-background);
+}
+
+.synthui_group_button.active {
+    border-color: var(--border-color);
+    color: var(--synthui-button-enabled-color);
+    background: var(--synthui-button-enabled-background);
+}
+
+.synthui_group_toggle {
+    margin-left: auto;
+}
+
+.synthui_group_toggle.enabled {
+    color: var(--synthui-button-enabled-color);
+    text-shadow: var(--synthui-button-enabled-text-shadow);
+    background: var(--synthui-button-enabled-background);
+}

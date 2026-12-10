@@ -1,8 +1,5 @@
 /* eslint-disable unicorn/numeric-separators-style */
-import type {
-    GlobalSystemParameter,
-    XGVariationConnection
-} from "spessasynth_core";
+import type { GlobalSystemParameter } from "spessasynth_core";
 
 /**
  * A single type-specific parameter of an XG effect type.
@@ -48,20 +45,6 @@ export type XGSharedParameter =
  */
 export type XGParameter = "type" | "partNumber" | XGSharedParameter | number;
 
-export interface XGController {
-    wrapper: HTMLElement;
-    toggleLock: () => unknown;
-    addNewChannel: () => unknown;
-    /**
-     * Updates the UI after the synthesizer changed a parameter.
-     */
-    update: (
-        parameter: XGParameter | "connection",
-        value: number | XGVariationConnection,
-        insertionNumber: number
-    ) => unknown;
-}
-
 /**
  * The configuration of an XG effect block.
  */
@@ -87,6 +70,20 @@ export interface XGBlockData {
     blockCount: number;
     hasPartNumber: boolean;
     hasConnection: boolean;
+}
+
+/**
+ * Finds the type the synthesizer uses for the given type number:
+ * the exact type, then the type without the LSB, then the fallback type.
+ * @param data the block configuration.
+ * @param type the effect type, MSB << 8 | LSB.
+ */
+export function resolveXGEffectType(data: XGBlockData, type: number) {
+    return (
+        data.types.find((t) => t.type === type) ??
+        data.types.find((t) => t.type === (type & 0xff_00)) ??
+        data.types.find((t) => t.type === data.fallbackType)
+    );
 }
 
 // Display tables of the XG specification, shown in the parameter controls.

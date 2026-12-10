@@ -9,6 +9,7 @@ import {
 } from "./render_waveforms.js";
 import {
     BasicMIDI,
+    type EffectChangeEvent,
     MIDI_DRUM_CHANNEL,
     type MIDIMessage,
     MIDIMessageTypes,
@@ -23,6 +24,12 @@ import { OCTAVE } from "../../canvas_keyboard/base/key_style.ts";
 import { ProgramTracker } from "./program_tracker.ts";
 import { WaveformTrigger } from "./waveform_trigger.ts";
 import { clamp } from "../../utils/other.ts";
+import {
+    createXGRouting,
+    getXGInsertionLabels,
+    updateXGRouting
+} from "./xg_insertion_labels.ts";
+import { gsInsertionEffectData } from "../../effects/gs_effect_params.ts";
 
 /**
  * BaseRenderer.js
@@ -252,6 +259,8 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
     protected readonly renderWaveforms = renderWaveforms.bind(this);
     protected readonly renderSingleWaveform = renderSingleWaveform.bind(this);
     protected readonly programTracker = new ProgramTracker();
+    // Every block starts with its defaults, like a fresh synthesizer
+    protected readonly xgRouting = createXGRouting();
     protected readonly dotMatrix;
 
     protected colorRenderWidth = -1;
@@ -562,6 +571,30 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         }
         Object.assign(this.texts, snapshot.texts);
         this.workerMode = snapshot.workerMode;
+    }
+
+    /**
+     * Updates the GS insertion name and the XG insertion labels from an effect change.
+     * @param e the effect change event.
+     */
+    protected effectChange(e: EffectChangeEvent) {
+        if (e.effect === "gsInsertion") {
+            if (e.parameter === "type") {
+                this.texts.efxName =
+                    gsInsertionEffectData.find((fx) => fx.type === e.value)
+                        ?.name ?? "Thru";
+            }
+            return;
+        }
+        if (!updateXGRouting(this.xgRouting, e)) {
+            return;
+        }
+        const labels = getXGInsertionLabels(this.xgRouting);
+        for (const [channel, label] of labels.entries()) {
+            if (channel < this.parts.length) {
+                this.parts[channel].xgInsertion = label;
+            }
+        }
     }
 
     protected normalizeRange(range: { min: number; max: number }) {

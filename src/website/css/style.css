@@ -12,6 +12,9 @@
 
 :root {
     /*global variables*/
+    /* Red marks locked parts and enabled toggles across the whole app, the same in every theme */
+    --synthui-locked-color: red;
+
     --top-buttons-color: linear-gradient(
         201deg,
         var(--top-buttons-color-start),
@@ -111,11 +114,6 @@ button {
 
 .hidden {
     display: none !important;
-}
-
-.flex-wrap {
-    display: flex;
-    flex-wrap: wrap;
 }
 
 .secret_video {

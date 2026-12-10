@@ -1,269 +1,107 @@
-import {
-    hideControllers,
-    showControllers
-} from "./methods/hide_show_controllers.js";
-import { setEventListeners } from "./methods/set_event_listeners.js";
-import { keybinds } from "../utils/keybinds.js";
 import { ANIMATION_REFLOW_TIME } from "../utils/animation_utils.js";
-import { Ut } from "../utils/other.js";
-import { closeNotification } from "../notification/notification.js";
 import {
-    type ChannelMIDIParameter,
-    type ChannelSystemParameter,
     DEFAULT_GLOBAL_SYSTEM_PARAMETERS,
-    type EffectChangeEvent,
-    type MIDIController,
-    MIDIControllers,
-    MIDIMessageTypes,
-    type MIDIPatchFull,
-    MIDIPatchTools,
     MIDIUtils,
     type XGChorusParameterMessage,
     type XGInsertionParameterMessage,
     type XGReverbParameterMessage
 } from "spessasynth_core";
 import type { Sequencer } from "spessasynth_lib";
-import { MIDIDeviceHandler } from "spessasynth_lib";
+import { LOCALE_PATH } from "./shared.ts";
 import type { LocaleManager } from "../manager/locale_manager.ts";
 import type { LiveKeyboard } from "../canvas_keyboard/live/live_keyboard.ts";
-import { Meter } from "./methods/synthui_meter.ts";
-import { getEmptyMicSvg, getVolumeSvg } from "../utils/icons.ts";
-import { createAdvancedConfiguration } from "./methods/create_advanced_configuration.ts";
-import { Selector } from "./methods/synthui_selector.ts";
+import { Meter } from "./widgets/meter.ts";
+import { ConfigurationPanel } from "./panels/configuration_panel.ts";
 import type { Synthesizer } from "../utils/synthesizer.ts";
 import {
-    type GSChorusController,
     gsChorusEffectData,
-    type GSChorusParams,
-    type GSDelayController,
     gsDelayEffectData,
-    type GSDelayParams,
-    type GSEqualizerController,
-    gsEqualizerEffectData,
-    type GSInsertionController,
-    gsInsertionEffectData,
-    type GSReverbController,
-    gsReverbEffectData,
-    type GSReverbParams
-} from "./methods/gs_effect_params.ts";
-import { createGSInsertionController } from "./methods/create_gs_insertion_controller.ts";
-import { createGSEffectController } from "./methods/create_gs_effect_controller.ts";
-import { createGSEqualizerController } from "./methods/create_gs_equalizer_controller.ts";
+    gsReverbEffectData
+} from "../effects/gs_effect_params.ts";
+import { GSInsertionPanel } from "./panels/gs_insertion_panel.ts";
+import { GSEffectPanel } from "./panels/gs_effect_panel.ts";
+import { GSEqualizerPanel } from "./panels/gs_equalizer_panel.ts";
 import {
     xgChorusData,
-    type XGController,
     xgInsertionData,
     xgReverbData,
     xgVariationData
-} from "./methods/xg_effect_params.ts";
-import { createXGEffectController } from "./methods/create_xg_effect_controller.ts";
-import { appendNewController } from "./methods/append_new_controller.ts";
-import { PresetListView } from "./methods/preset_list_view.ts";
-import { UserDrumSetEditor } from "./methods/user_drum_set_editor.ts";
+} from "../effects/xg_effect_params.ts";
+import { XGEffectPanel } from "./panels/xg_effect_panel.ts";
+import { ChannelStripList } from "./channels/channel_strip_list.ts";
+import { PresetListView } from "./widgets/preset_list_view.ts";
+import { UserDrumSetPanel } from "./panels/user_drum_set_panel.ts";
+import { SynthUITabs } from "./tabs.ts";
+import { SynthUIEvents } from "./synthui_events.ts";
+import { createLocalizedButton } from "./widgets/dom.ts";
 import {
-    createTabs,
-    type SynthUITab,
-    updateTabButtons
-} from "./methods/tabs.ts";
-import type { LiveRenderer } from "../renderer/live/live_renderer.ts";
-import {
-    createConvolverModeToggle,
-    createConvolverReverbController
-} from "./methods/create_convolver_reverb_controller.ts";
-import {
-    createXGRouting,
-    getXGInsertionLabels
-} from "../renderer/base/xg_insertion_labels.ts";
+    ConvolverPanel,
+    createConvolverModeToggle
+} from "./panels/convolver_panel.ts";
+import type { PanelContext } from "./panels/panel.ts";
+import { PresetLists } from "./presets.ts";
 
-export interface PresetListElement extends MIDIPatchFull {
-    stringified: string;
+export interface SynthesizerUIOptions {
+    /**
+     * The element to create the synthesizer UI in.
+     */
+    root: HTMLElement;
+    locale: LocaleManager;
+    keyboard: LiveKeyboard;
+    synth: Synthesizer;
+    sequencer: Sequencer;
 }
-
-export const MONO_ON = "<pre style='color: red;'>M</pre>";
-export const POLY_ON = "<pre>P</pre>";
-
-export const LOCALE_PATH = "locale.synthesizerController.";
-
-export type ChannelControllerKey =
-    | MIDIController
-    | keyof ChannelSystemParameter
-    | keyof ChannelMIDIParameter
-    // Separated because System and MIDI overlap otherwise
-    | "systemKeyShift"
-    | "systemFineTune";
-
-export interface ChannelController {
-    controller: HTMLDivElement;
-    controllerMeters: Map<ChannelControllerKey, Meter>;
-    voiceMeter: Meter;
-    preset: Selector;
-    drumsToggle: HTMLDivElement;
-    soloButton: HTMLDivElement;
-    muteButton: HTMLDivElement;
-    polyMonoButton: HTMLDivElement;
-    isHidingLocked: boolean;
-}
-
-export const ICON_SIZE = 32;
-
-const controllerGroups = {
-    effects: [
-        MIDIControllers.reverbDepth,
-        MIDIControllers.chorusDepth,
-        MIDIControllers.variationDepth
-    ],
-    volumeEnvelope: [
-        MIDIControllers.attackTime,
-        MIDIControllers.releaseTime,
-        MIDIControllers.decayTime
-    ],
-    filter: [MIDIControllers.brightness, MIDIControllers.filterResonance],
-    vibrato: [
-        MIDIControllers.vibratoRate,
-        MIDIControllers.vibratoDepth,
-        MIDIControllers.vibratoDelay
-    ],
-    portamento: [
-        MIDIControllers.portamentoTime,
-        MIDIControllers.portamentoControl
-    ],
-    velocitySense: ["velocitySenseDepth", "velocitySenseOffset"],
-    systemParameters: ["systemKeyShift", "systemFineTune", "gain"]
-} as const satisfies Record<string, readonly ChannelControllerKey[]>;
-
-export type ControllerGroup = keyof typeof controllerGroups;
 
 /**
- * Synthesizer_ui.js
- * purpose: manages the graphical user interface for the synthesizer
+ * The synthesizer UI: the main controls, the tabs and their panels.
  */
-
-type LibMIDIOutput =
-    typeof MIDIDeviceHandler.prototype.outputs extends Map<unknown, infer V>
-        ? V
-        : never;
-
 export class SynthesizerUI {
-    public readonly channelColors: string[];
-    public onProgramChange?: (channel: number) => unknown;
-    public onTranspose?: () => unknown;
-    public onMute: ((channel: number, isMuted: boolean) => unknown)[] = [];
-    public outputPorts: {
-        primary?: LibMIDIOutput;
-        extra: (LibMIDIOutput | undefined)[];
-    } = { extra: [] };
+    public readonly events = new SynthUIEvents();
     protected readonly synth: Synthesizer;
-    protected readonly keyboard: LiveKeyboard;
     protected readonly locale: LocaleManager;
     protected readonly sequencer: Sequencer;
-    protected readonly renderer;
     protected readonly voiceMeter: Meter;
     protected readonly volumeController: Meter;
-    protected readonly panController: Meter;
     protected readonly transposeController: Meter;
     protected readonly mainControllerDiv: HTMLDivElement;
-    protected controllers: ChannelController[] = [];
-    protected readonly tabs: Record<SynthUITab, HTMLElement>;
-    protected readonly effectConfigs: {
-        reverb: GSReverbController;
-        chorus: GSChorusController;
-        delay: GSDelayController;
-        equalizer: GSEqualizerController;
-        insertion: GSInsertionController;
-        xgReverb: XGController;
-        xgChorus: XGController;
-        xgVariation: XGController;
-        xgInsertion: XGController;
-    };
-    protected currentInsertionEffect;
-    protected insertionLock = false;
-    protected readonly xgRouting = createXGRouting();
-    protected ports: HTMLDivElement[] = [];
-    protected portDescriptors: HTMLDivElement[] = [];
-    protected readonly soloChannels = new Set<number>();
-    protected readonly mainDivWrapper: HTMLDivElement;
-    protected currentGroup: ControllerGroup = "effects";
-    protected currentTab: SynthUITab = "channels";
-    protected readonly tabButtons = new Map<SynthUITab, HTMLButtonElement>();
-    protected readonly tabList;
-    protected readonly groupButtons = new Map<
-        ControllerGroup,
-        HTMLButtonElement
-    >();
+    protected readonly channelStrips;
+    protected readonly configuration;
+    protected readonly gsInsertion;
+    /**
+     * Called by the GS/XG reset button, the panels add their own.
+     */
+    protected readonly resetHandlers = new Array<() => unknown>();
     protected readonly uiDiv: HTMLDivElement;
     protected showOnlyUsedEnabled = false;
-    protected isShown = false;
     protected animationId = -1;
-    /**
-     * For closing the effect window when closing the synthui.
-     */
-    protected effectsConfigWindow?: number;
-    protected readonly presets = {
-        full: new Array<PresetListElement>(),
-        melodic: new Array<PresetListElement>(),
-        gsDrum: new Array<PresetListElement>(),
-        xgDrum: new Array<PresetListElement>()
-    };
-    protected readonly userDrumSetEditor;
-    protected readonly hideControllers = hideControllers.bind(this);
-    protected readonly showControllers = showControllers.bind(this);
-    protected readonly setEventListeners = setEventListeners.bind(this);
+    protected readonly presets;
+    private shown = false;
 
-    /**
-     * Creates a new instance of CustomSynth UI
-     * @param colors
-     * @param element the element to create synthui in
-     * @param localeManager
-     * @param keyboard
-     * @param synth
-     * @param seq
-     * @param renderer
-     */
-    public constructor(
-        colors: string[],
-        element: HTMLElement,
-        localeManager: LocaleManager,
-        keyboard: LiveKeyboard,
-        synth: Synthesizer,
-        seq: Sequencer,
-        renderer: LiveRenderer
-    ) {
-        this.channelColors = colors;
-        const wrapper = element;
+    public constructor(options: SynthesizerUIOptions) {
+        const { synth, sequencer: seq } = options;
         this.uiDiv = document.createElement("div");
-        this.uiDiv.classList.add("wrapper");
-        wrapper.append(this.uiDiv);
+        this.uiDiv.classList.add("synthui_root");
+        options.root.append(this.uiDiv);
         this.uiDiv.style.visibility = "visible";
 
-        this.locale = localeManager;
-        this.keyboard = keyboard;
+        this.locale = options.locale;
         this.synth = synth;
+        this.presets = new PresetLists(synth);
         this.sequencer = seq;
-        this.renderer = renderer;
 
         seq.eventHandler.addEvent("songChange", "synthui-song-change", () => {
             this.setOnlyUsedControllersVisible(this.showOnlyUsedEnabled);
         });
 
-        const firstPort = document.createElement("div");
-        firstPort.classList.add("synthui_port_group");
-        this.ports.push(firstPort);
+        this.presets.onChange(() => this.preparePresetListViews());
 
-        this.synth.eventHandler.addEvent(
-            "presetListChange",
-            "synthui-preset-list-change",
-            (e) => {
-                this.updatePresetList(e);
-            }
-        );
-
+        const tabList = document.createElement("div");
         // Create main controller
         {
             /**
              * Voice meter
              */
             this.voiceMeter = new Meter({
-                color: "",
                 smooth: true,
                 localePath: LOCALE_PATH + "mainVoiceMeter",
                 locale: this.locale,
@@ -271,13 +109,11 @@ export class SynthesizerUI {
                 max: DEFAULT_GLOBAL_SYSTEM_PARAMETERS.voiceCap,
                 def: 0
             });
-            this.voiceMeter.div.classList.add("main_controller_element");
 
             /**
              * Volume controller
              */
             this.volumeController = new Meter({
-                color: "",
                 smooth: true,
                 localePath: LOCALE_PATH + "mainVolumeMeter",
                 locale: this.locale,
@@ -289,31 +125,11 @@ export class SynthesizerUI {
                     this.volumeController.update(v);
                 }
             });
-            this.volumeController.div.classList.add("main_controller_element");
-
-            /**
-             * Pan controller
-             */
-            this.panController = new Meter({
-                color: "",
-                smooth: true,
-                localePath: LOCALE_PATH + "mainPanMeter",
-                locale: this.locale,
-                min: -1,
-                max: 1,
-                def: 0,
-                onEdit: (v) => {
-                    this.synth.setSystemParameter("pan", v);
-                    this.panController.update(v);
-                }
-            });
-            this.panController.div.classList.add("main_controller_element");
 
             /**
              * Transpose controller
              */
             this.transposeController = new Meter({
-                color: "",
                 smooth: true,
                 localePath: LOCALE_PATH + "mainTransposeMeter",
                 locale: this.locale,
@@ -330,158 +146,46 @@ export class SynthesizerUI {
                         (pitch - keyShift) * 100
                     );
                     this.transposeController.update(pitch);
-                    this.onTranspose?.();
+                    this.events.emit("transpose");
                 },
                 activeChangeCallback: (active) => {
-                    this.setCCVisibilityStartingFrom(0, !active);
+                    this.channelStrips.setVisibleFrom(0, !active);
                 }
             });
-            this.transposeController.div.classList.add(
-                "main_controller_element"
-            );
 
             // Note killer
-            const midiPanicButton = document.createElement("button");
-            this.locale.bindObjectProperty(
-                midiPanicButton,
-                "textContent",
-                LOCALE_PATH + "midiPanic.title"
+            const midiPanicButton = createLocalizedButton(
+                this.locale,
+                LOCALE_PATH + "midiPanic",
+                () => this.synth.stopAll(true)
             );
-            this.locale.bindTooltip(
-                midiPanicButton,
-                LOCALE_PATH + "midiPanic.description"
-            );
-
-            midiPanicButton.classList.add(
-                "synthui_button",
-                "main_controller_element"
-            );
-            midiPanicButton.addEventListener("click", () =>
-                this.synth.stopAll(true)
-            );
+            midiPanicButton.classList.add("synthui_fit_button");
 
             // System reset buttons
             const resetSynth = (system: "gs" | "xg") => {
                 // Unlock everything
-                this.synth.setSystemParameter("drumLock", false);
-                if (this.synth.systemParameters.gsReverbLock) {
-                    this.effectConfigs.reverb.toggleLock();
-                }
-                if (this.synth.systemParameters.gsChorusLock) {
-                    this.effectConfigs.chorus.toggleLock();
-                }
-                if (this.synth.systemParameters.gsDelayLock) {
-                    this.effectConfigs.delay.toggleLock();
-                }
-                if (this.synth.systemParameters.gsEqualizerLock) {
-                    this.effectConfigs.equalizer.toggleLock();
-                }
-                if (this.synth.systemParameters.gsInsertionLock) {
-                    this.effectConfigs.insertion.toggleLock();
-                }
-                if (this.synth.systemParameters.xgReverbLock) {
-                    this.effectConfigs.xgReverb.toggleLock();
-                }
-                if (this.synth.systemParameters.xgChorusLock) {
-                    this.effectConfigs.xgChorus.toggleLock();
-                }
-                if (this.synth.systemParameters.xgVariationLock) {
-                    this.effectConfigs.xgVariation.toggleLock();
-                }
-                if (this.synth.systemParameters.xgInsertionLock) {
-                    this.effectConfigs.xgInsertion.toggleLock();
-                }
-                if (this.synth.systemParameters.userDrumLock) {
-                    this.userDrumSetEditor.toggleLock();
+                for (const handler of this.resetHandlers) {
+                    handler();
                 }
                 // Reset transpose
                 this.synth.setSystemParameter("keyShift", 0);
                 this.synth.setSystemParameter("fineTune", 0);
                 this.transposeController.update(0);
-                for (const [
-                    channelNumber,
-                    controller
-                ] of this.controllers.entries()) {
-                    // CCs
-                    for (const meter of controller.controllerMeters.values()) {
-                        if (meter.isLocked) {
-                            meter.toggleLock();
-                        }
-                    }
-                    const ch = this.synth.midiChannels[channelNumber];
-                    // Program
-                    if (
-                        controller.preset.mainButton.classList.contains(
-                            "locked_selector"
-                        )
-                    ) {
-                        ch.setSystemParameter("presetLock", false);
-                        controller.preset.mainButton.classList.remove(
-                            "locked_selector"
-                        );
-                    }
-                    // Transpose (only key shift)
-                    ch.setSystemParameter("keyShift", 0);
-                    controller.controllerMeters
-                        .get("systemKeyShift")
-                        ?.update(0);
-                    // Fine tune
-                    ch.setSystemParameter("fineTune", 0);
-                    controller.controllerMeters.get("systemFineTune")?.reset();
-                    // Gain
-                    ch.setSystemParameter("gain", 1);
-                    controller.controllerMeters.get("gain")?.reset();
-
-                    // Mute/solo
-                    controller.soloButton.innerHTML = getEmptyMicSvg(ICON_SIZE);
-                    controller.muteButton.innerHTML = getVolumeSvg(ICON_SIZE);
-                    controller.muteButton.removeAttribute("is_muted");
-                    ch.setSystemParameter("isMuted", false);
-                    for (const m of this.onMute) {
-                        m?.(channelNumber, false);
-                    }
-
-                    // EFX assign
-                    ch.lockMIDIParameter("efxAssign", false);
-
-                    // Poly/mono
-                    {
-                        ch.lockMIDIParameter("polyMode", false);
-                        controller.polyMonoButton.setAttribute(
-                            "isPoly",
-                            "true"
-                        );
-                        controller.polyMonoButton.innerHTML = POLY_ON;
-                    }
-                }
-                this.soloChannels.clear();
                 const resetMessage = MIDIUtils.reset(0, system).data;
                 this.synth.systemExclusive(resetMessage);
-                this.outputPorts.primary?.port?.send([
-                    MIDIMessageTypes.systemExclusive,
-                    ...resetMessage
-                ]);
+                this.events.emit("reset", resetMessage);
             };
 
             const resetButtons = document.createElement("div");
-            resetButtons.classList.add(
-                "synthui_button_group",
-                "main_controller_element"
-            );
+            resetButtons.classList.add("synthui_button_group");
             for (const system of ["gs", "xg"] as const) {
-                const resetButton = document.createElement("button");
-                this.locale.bindObjectProperty(
-                    resetButton,
-                    "textContent",
-                    LOCALE_PATH + `${system}Reset.title`
+                const button = createLocalizedButton(
+                    this.locale,
+                    LOCALE_PATH + `${system}Reset`,
+                    () => resetSynth(system)
                 );
-                this.locale.bindTooltip(
-                    resetButton,
-                    LOCALE_PATH + `${system}Reset.description`
-                );
-                resetButton.classList.add("synthui_button");
-                resetButton.addEventListener("click", () => resetSynth(system));
-                resetButtons.append(resetButton);
+                button.classList.add("synthui_fit_button");
+                resetButtons.append(button);
             }
 
             /**
@@ -489,10 +193,9 @@ export class SynthesizerUI {
              */
             const tabStrip = document.createElement("div");
             tabStrip.classList.add("synthui_tab_strip");
-            this.tabList = document.createElement("div");
-            this.tabList.classList.add("synthui_tab_list");
-            this.tabList.setAttribute("role", "tablist");
-            tabStrip.append(this.tabList);
+            tabList.classList.add("synthui_tab_list");
+            tabList.setAttribute("role", "tablist");
+            tabStrip.append(tabList);
 
             const stripFill = document.createElement("div");
             stripFill.classList.add("synthui_tab_strip_fill");
@@ -513,25 +216,15 @@ export class SynthesizerUI {
              * Main controller
              */
             const controller = document.createElement("div");
-            controller.classList.add("synthui_controller");
+            controller.classList.add("synthui_dropdown");
             this.uiDiv.append(controller);
-            this.mainDivWrapper = controller;
 
             // Channel controller shower
-            const showControllerButton = document.createElement("button");
-            this.locale.bindObjectProperty(
-                showControllerButton,
-                "textContent",
-                LOCALE_PATH + "toggleButton.title"
+            const showControllerButton = createLocalizedButton(
+                this.locale,
+                LOCALE_PATH + "toggleButton",
+                () => this.toggleVisibility()
             );
-            this.locale.bindTooltip(
-                showControllerButton,
-                LOCALE_PATH + "toggleButton.description"
-            );
-            showControllerButton.classList.add("synthui_button");
-            showControllerButton.addEventListener("click", () => {
-                this.toggleVisibility();
-            });
 
             // Main synth div
             this.uiDiv.append(this.voiceMeter.div);
@@ -542,46 +235,56 @@ export class SynthesizerUI {
 
         // Create tabs
         {
-            const reverbController =
-                (createGSEffectController<GSReverbParams>).call(
-                    this,
-                    gsReverbEffectData,
-                    LOCALE_PATH + "effectsConfig.reverb.",
-                    (parameter, value) =>
-                        MIDIUtils.setGSReverbParameter(0, parameter, value)
-                );
-            reverbController.wrapper.append(
-                createConvolverModeToggle.call(this)
+            const context: PanelContext = {
+                synth: this.synth,
+                locale: this.locale,
+                snapshot: this.synth.getSnapshot(),
+                addResetHandler: (handler) => this.resetHandlers.push(handler)
+            };
+
+            const reverb = new GSEffectPanel(
+                context,
+                "gsReverb",
+                gsReverbEffectData,
+                LOCALE_PATH + "effectsConfig.reverb.",
+                (parameter, value) =>
+                    MIDIUtils.setGSReverbParameter(0, parameter, value),
+                4
+            );
+            reverb.wrapper.append(
+                createConvolverModeToggle(
+                    this.locale,
+                    this.synth.convolverNode !== undefined
+                )
             );
             // Optional convolver, replaces standard reverb
-            const convolverReverbController = this.synth.convolverNode
-                ? createConvolverReverbController.call(this)
+            const convolver = this.synth.convolverNode
+                ? new ConvolverPanel(context)
                 : undefined;
+            const chorus = new GSEffectPanel(
+                context,
+                "gsChorus",
+                gsChorusEffectData,
+                LOCALE_PATH + "effectsConfig.chorus.",
+                (parameter, value) =>
+                    MIDIUtils.setGSChorusParameter(0, parameter, value),
+                2
+            );
+            const delay = new GSEffectPanel(
+                context,
+                "gsDelay",
+                gsDelayEffectData,
+                LOCALE_PATH + "effectsConfig.delay.",
+                (parameter, value) =>
+                    MIDIUtils.setGSDelayParameter(0, parameter, value),
+                0
+            );
+            const equalizer = new GSEqualizerPanel(context);
+            this.gsInsertion = new GSInsertionPanel(context);
 
-            const chorusController =
-                (createGSEffectController<GSChorusParams>).call(
-                    this,
-                    gsChorusEffectData,
-                    LOCALE_PATH + "effectsConfig.chorus.",
-                    (parameter, value) =>
-                        MIDIUtils.setGSChorusParameter(0, parameter, value)
-                );
-            const delayController =
-                (createGSEffectController<GSDelayParams>).call(
-                    this,
-                    gsDelayEffectData,
-                    LOCALE_PATH + "effectsConfig.delay.",
-                    (parameter, value) =>
-                        MIDIUtils.setGSDelayParameter(0, parameter, value)
-                );
-
-            const equalizerController = createGSEqualizerController.call(this);
-
-            const insertionController = createGSInsertionController.call(this);
-            this.currentInsertionEffect = insertionController.effects.get(0)!;
-
-            const xgReverbController = createXGEffectController.call(
-                this,
+            const xgReverb = new XGEffectPanel(
+                context,
+                "xgReverb",
                 xgReverbData,
                 (parameter, value) =>
                     MIDIUtils.setXGReverbParameter(
@@ -590,8 +293,9 @@ export class SynthesizerUI {
                         value as number
                     )
             );
-            const xgChorusController = createXGEffectController.call(
-                this,
+            const xgChorus = new XGEffectPanel(
+                context,
+                "xgChorus",
                 xgChorusData,
                 (parameter, value) =>
                     MIDIUtils.setXGChorusParameter(
@@ -600,14 +304,16 @@ export class SynthesizerUI {
                         value as number
                     )
             );
-            const xgVariationController = createXGEffectController.call(
-                this,
+            const xgVariation = new XGEffectPanel(
+                context,
+                "xgVariation",
                 xgVariationData,
                 (parameter, value) =>
                     MIDIUtils.setXGVariationParameter(0, parameter, value)
             );
-            const xgInsertionController = createXGEffectController.call(
-                this,
+            const xgInsertion = new XGEffectPanel(
+                context,
+                "xgInsertion",
                 xgInsertionData,
                 (parameter, value, insertionNumber) =>
                     MIDIUtils.setXGInsertionParameter(
@@ -617,14 +323,13 @@ export class SynthesizerUI {
                         value as number
                     )
             );
-
-            const channelController = document.createElement("div");
-            channelController.classList.add(
-                "main_channel_controller",
-                "synthui_tab"
-            );
-            const channelToolbar = document.createElement("div");
-            channelToolbar.classList.add("synthui_channel_toolbar");
+            this.channelStrips = new ChannelStripList({
+                synth: this.synth,
+                locale: this.locale,
+                events: this.events,
+                presets: this.presets,
+                addResetHandler: (handler) => this.resetHandlers.push(handler)
+            });
             // Show only used
             const showOnlyUsedButton = document.createElement("button");
             this.locale.bindObjectProperty(
@@ -654,220 +359,105 @@ export class SynthesizerUI {
                 this.setOnlyUsedControllersVisible(this.showOnlyUsedEnabled);
             });
 
-            // Controller groups, a row at the top of the channels tab
-            for (const group of Object.keys(
-                controllerGroups
-            ) as ControllerGroup[]) {
-                const button = document.createElement("button");
-                button.classList.add("synthui_group_button");
-                this.locale.bindObjectProperty(
-                    button,
-                    "textContent",
-                    LOCALE_PATH + "channelController.groupSelector." + group
-                );
-                button.addEventListener("click", () =>
-                    this.showControllerGroup(group)
-                );
-                this.groupButtons.set(group, button);
-                channelToolbar.append(button);
-            }
-            channelToolbar.append(showOnlyUsedButton);
-            channelController.append(channelToolbar);
+            this.channelStrips.toolbar.append(showOnlyUsedButton);
 
-            // Advanced configuration
-            const configuration = createAdvancedConfiguration.call(this);
+            this.configuration = new ConfigurationPanel(
+                context,
+                this.sequencer,
+                this.voiceMeter
+            );
 
             // User drum set
-            this.userDrumSetEditor = new UserDrumSetEditor(
-                this.synth,
-                this.locale,
-                LOCALE_PATH + "effectsConfig.userDrumSet.",
-                () => this.isShown
+            const userDrumSetPanel = new UserDrumSetPanel(
+                context,
+                this.presets,
+                this.events,
+                options.keyboard
             );
-            this.keyboard.onNotePressed = (midiNote) =>
-                this.userDrumSetEditor.pickKey(this.keyboard.channel, midiNote);
 
-            this.effectConfigs = {
-                reverb: reverbController,
-                chorus: chorusController,
-                delay: delayController,
-                equalizer: equalizerController,
-                insertion: insertionController,
-                xgReverb: xgReverbController,
-                xgChorus: xgChorusController,
-                xgVariation: xgVariationController,
-                xgInsertion: xgInsertionController
-            };
-
-            this.tabs = {
-                gsReverb: convolverReverbController ?? reverbController.wrapper,
-                gsChorus: chorusController.wrapper,
-                gsDelay: delayController.wrapper,
-                gsEqualizer: equalizerController.wrapper,
-                gsInsertion: insertionController.wrapper,
-                xgReverb: xgReverbController.wrapper,
-                xgChorus: xgChorusController.wrapper,
-                xgVariation: xgVariationController.wrapper,
-                xgInsertion: xgInsertionController.wrapper,
-                channels: channelController,
-                configuration: configuration,
-                gsUserDrumSet: this.userDrumSetEditor.wrapper
-            };
-
-            reverbController.macro.value = "4";
-            chorusController.macro.value = "2";
-            delayController.macro.value = "0";
-            // The reset events were emitted before the UI existed, read the current values instead
-            void this.synth.getSnapshot().then((snapshot) => {
-                for (const { p } of gsReverbEffectData.params) {
-                    this.handleEffectChange({
-                        effect: "gsReverb",
-                        parameter: p,
-                        value: snapshot.gsReverbProcessor[p]
-                    });
-                }
-                for (const { p } of gsChorusEffectData.params) {
-                    this.handleEffectChange({
-                        effect: "gsChorus",
-                        parameter: p,
-                        value: snapshot.gsChorusProcessor[p]
-                    });
-                }
-                for (const { p } of gsDelayEffectData.params) {
-                    this.handleEffectChange({
-                        effect: "gsDelay",
-                        parameter: p,
-                        value: snapshot.gsDelayProcessor[p]
-                    });
-                }
-                for (const { p } of gsEqualizerEffectData) {
-                    this.handleEffectChange({
-                        effect: "gsEqualizer",
-                        parameter: p,
-                        value: snapshot.gsEqualizerProcessor[p]
-                    });
-                }
-                this.userDrumSetEditor.loadSets(snapshot.userDrumSets);
-            });
-            createTabs.call(this);
+            // It lives on through its own listeners
+            new SynthUITabs(
+                tabList,
+                this.mainControllerDiv,
+                {
+                    gsReverb: convolver?.wrapper ?? reverb.wrapper,
+                    gsChorus: chorus.wrapper,
+                    gsDelay: delay.wrapper,
+                    gsEqualizer: equalizer.wrapper,
+                    gsInsertion: this.gsInsertion.wrapper,
+                    xgReverb: xgReverb.wrapper,
+                    xgChorus: xgChorus.wrapper,
+                    xgVariation: xgVariation.wrapper,
+                    xgInsertion: xgInsertion.wrapper,
+                    channels: this.channelStrips.element,
+                    configuration: this.configuration.wrapper,
+                    gsUserDrumSet: userDrumSetPanel.wrapper
+                },
+                this.synth,
+                this.locale
+            );
         }
-
-        // Create channel controllers
-        for (let i = 0; i < this.synth.midiChannels.length; i++) {
-            appendNewController.call(this, i);
-        }
-        this.setEventListeners();
 
         window.setInterval(this.updateVoicesAmount.bind(this), 100);
-        this.hideControllers();
 
-        this.showControllerGroup("effects");
-
-        document.addEventListener("keydown", (e) => {
-            switch (e.key.toLowerCase()) {
-                case keybinds.synthesizerUIShow: {
-                    e.preventDefault();
-                    this.toggleVisibility();
-                    break;
-                }
-
-                //
-                case keybinds.settingsShow: {
-                    this.isShown = true;
-                    this.toggleVisibility();
-                    break;
-                }
-
-                case keybinds.blackMidiMode: {
-                    e.preventDefault();
-                    this.synth.setSystemParameter(
-                        "blackMIDIMode",
-                        !this.synth.systemParameters.blackMIDIMode
-                    );
-                    this.renderer.renderOneFrame();
-                    break;
-                }
-
-                case keybinds.midiPanic: {
-                    e.preventDefault();
-                    this.synth.stopAll(true);
-                    break;
-                }
-            }
-        });
-
-        // Update preset list
-        this.updatePresetList(this.synth.presetList);
+        this.preparePresetListViews();
     }
 
     public toggleVisibility() {
-        if (this.animationId !== -1) {
-            window.clearTimeout(this.animationId);
-        }
-        const controller = document.querySelectorAll(
-            ".synthui_controller"
-        )[0] as HTMLElement;
-        this.isShown = !this.isShown;
-        if (this.isShown) {
-            controller.style.display = "block";
-            document
-                .querySelectorAll(".top_part")[0]
-                .classList.add("synthui_shown");
-            this.showControllers();
+        this.setVisibility(!this.shown);
+    }
 
-            setTimeout(() => {
-                controller.classList.add("synthui_controller_show");
+    public setVisibility(shown: boolean) {
+        if (shown === this.shown) {
+            return;
+        }
+        this.shown = shown;
+        window.clearTimeout(this.animationId);
+        const controller = this.mainControllerDiv;
+        if (shown) {
+            controller.style.display = "block";
+            this.animationId = window.setTimeout(() => {
+                controller.classList.add("shown");
             }, ANIMATION_REFLOW_TIME);
         } else {
-            if (this.effectsConfigWindow !== undefined) {
-                closeNotification(this.effectsConfigWindow);
-                this.effectsConfigWindow = undefined;
-            }
-            document
-                .querySelectorAll(".top_part")[0]
-                .classList.remove("synthui_shown");
-            this.hideControllers();
-            controller.classList.remove("synthui_controller_show");
+            controller.classList.remove("shown");
             this.animationId = window.setTimeout(() => {
                 controller.style.display = "none";
             }, 200);
         }
+        this.events.emit("visibilityChange", shown);
     }
 
-    public setCCVisibilityStartingFrom(start: number, visible: boolean) {
-        if (visible) {
-            for (let i = 0; i < this.controllers.length; i++) {
-                this.setChannelControllerVisibility(i, true);
-            }
-            for (const e of this.portDescriptors) {
-                // Do not show ports that are empty
-                Ut.show(e);
-            }
-        } else {
-            for (let i = start; i < this.controllers.length; i++) {
-                this.setChannelControllerVisibility(i, false);
-            }
-            for (const e of this.portDescriptors) {
-                Ut.hide(e);
-            }
+    /**
+     * Redraws the configuration toggles after something outside changed their parameters.
+     */
+    public refreshConfiguration() {
+        this.configuration.refreshToggles();
+    }
+
+    protected preparePresetListViews() {
+        for (const list of [this.presets.melodic, this.presets.drums]) {
+            setTimeout(() => {
+                PresetListView.for(list, this.locale).prepare();
+            }, 100);
         }
     }
 
-    public setOnlyUsedControllersVisible(enabled: boolean) {
+    protected updateVoicesAmount() {
+        this.voiceMeter.update(this.synth.voiceCount);
+
+        this.channelStrips.updateVoices();
+    }
+
+    private setOnlyUsedControllersVisible(enabled: boolean) {
         this.showOnlyUsedEnabled = enabled;
         if (!this.sequencer.midiData) {
             return;
         }
-        const insertionButtons = this.effectConfigs.insertion.efxAssignButtons;
         if (!enabled) {
-            for (let i = 0; i < this.controllers.length; i++) {
-                this.setChannelControllerVisibility(i, true, true);
-                this.controllers[i].isHidingLocked = false;
-            }
+            this.channelStrips.setUsedChannels(undefined);
             // Remember about insertion buttons
-            for (const btn of insertionButtons) {
-                Ut.show(btn);
-            }
+            this.gsInsertion.setUsedChannels(undefined);
             return;
         }
         const usedChannels = new Set<number>();
@@ -880,354 +470,7 @@ export class SynthesizerUI {
                 usedChannels.add(v + offset);
             }
         }
-        for (let i = 0; i < this.controllers.length; i++) {
-            if (usedChannels.has(i)) {
-                this.setChannelControllerVisibility(i, true, true);
-                this.controllers[i].isHidingLocked = false;
-                Ut.show(insertionButtons[i]);
-            } else {
-                this.setChannelControllerVisibility(i, false, true);
-                Ut.hide(insertionButtons[i]);
-            }
-        }
-    }
-
-    public selectTab(tab: SynthUITab) {
-        this.currentTab = tab;
-        for (const [t, panel] of Object.entries(this.tabs)) {
-            Ut.toggle(panel, t === tab);
-        }
-        updateTabButtons.call(this);
-    }
-
-    public showControllerGroup(groupType: ControllerGroup) {
-        this.currentGroup = groupType;
-        for (const [group, button] of this.groupButtons) {
-            button.classList.toggle("active", group === groupType);
-            button.setAttribute("aria-pressed", String(group === groupType));
-        }
-        for (const cc of Object.values(
-            controllerGroups
-        ) as (readonly MIDIController[])[]) {
-            this.hideCCs(cc);
-        }
-        this.showCCs(controllerGroups[groupType]);
-    }
-
-    protected updatePresetList(presetList: MIDIPatchFull[]) {
-        const p = this.presets;
-        p.full = presetList.map((p) => ({
-            ...p,
-            stringified: MIDIPatchTools.toFullMIDIString(p),
-            name: p.name.replace(/\d{3}:\d{3}/, "") // Remove those pesky "000:001"
-        }));
-
-        const presetListSorted = [...p.full].sort(
-            MIDIPatchTools.compare.bind(MIDIPatchTools)
-        );
-        p.melodic = new Array<PresetListElement>();
-        p.xgDrum = new Array<PresetListElement>();
-        p.gsDrum = new Array<PresetListElement>();
-        for (const preset of presetListSorted) {
-            if (preset.isDrum) {
-                if (preset.isGMGSDrum) {
-                    p.gsDrum.push(preset);
-                } else {
-                    p.xgDrum.push(preset);
-                }
-            } else {
-                p.melodic.push(preset);
-            }
-        }
-        // Backfill missing drums
-        for (const preset of p.xgDrum) {
-            if (!p.gsDrum.some((p) => p.program === preset.program)) {
-                p.gsDrum.push(preset);
-            }
-        }
-        for (const preset of p.gsDrum) {
-            if (!p.xgDrum.some((p) => p.program === preset.program)) {
-                p.xgDrum.push(preset);
-            }
-        }
-        if (p.melodic.length === 0) {
-            console.warn("No presets found. There may be unexpected behavior!");
-        }
-
-        if (p.melodic.length === 0) {
-            p.melodic = p.full;
-        }
-        if (p.xgDrum.length === 0) {
-            p.xgDrum = p.full;
-        }
-        if (p.gsDrum.length === 0) {
-            p.gsDrum = p.full;
-        }
-
-        // Apply the updates
-        this.userDrumSetEditor.updateDrumList(p.gsDrum);
-        for (let i = 0; i < this.controllers.length; i++) {
-            const controller = this.controllers[i];
-            const list = this.synth.midiChannels[i].patch.isDrum
-                ? this.synth.midiParameters.system === "gs"
-                    ? p.gsDrum
-                    : p.xgDrum
-                : p.melodic;
-            controller.preset.reload(list);
-            if (list.length > 0) {
-                controller.preset.set(list[0]);
-            }
-        }
-        const lists = [
-            p.melodic,
-            this.synth.midiParameters.system === "gs" ? p.gsDrum : p.xgDrum
-        ];
-        for (const list of lists) {
-            setTimeout(() => {
-                PresetListView.for(list, this.locale).prepare();
-            }, 100);
-        }
-    }
-
-    protected updateVoicesAmount() {
-        this.voiceMeter.update(this.synth.voiceCount);
-
-        for (const [i, controller] of this.controllers.entries()) {
-            // Update channel
-            const voices = this.synth.midiChannels[i]?.voiceCount;
-            if (voices === undefined) {
-                continue;
-            }
-            controller.voiceMeter.update(voices);
-            controller.controller.classList.toggle(
-                "no_voices",
-                voices < 1 && this.synth.voiceCount > 0
-            );
-        }
-    }
-
-    protected setChannelControllerVisibility(
-        channelNumber: number,
-        isVisible: boolean,
-        force = false
-    ) {
-        if (isVisible) {
-            const c = this.controllers[channelNumber];
-            if (!c.isHidingLocked || force) {
-                Ut.show(c.controller);
-                c.isHidingLocked = force;
-            }
-        } else {
-            const c = this.controllers[channelNumber];
-            if (!c.isHidingLocked || force) {
-                Ut.hide(c.controller);
-                c.isHidingLocked = force;
-            }
-        }
-    }
-
-    protected updateXGInsertionLabels() {
-        const labels = getXGInsertionLabels(this.xgRouting);
-        for (const [channel, label] of labels.entries()) {
-            this.renderer.setXGInsertion(channel, label);
-        }
-    }
-
-    protected handleEffectChange(e: EffectChangeEvent) {
-        const fx = this.effectConfigs;
-        switch (e.effect) {
-            case "xgReverb": {
-                fx.xgReverb.update(e.parameter, e.value, 0);
-                return;
-            }
-            case "xgChorus": {
-                fx.xgChorus.update(e.parameter, e.value, 0);
-                return;
-            }
-            case "xgVariation": {
-                fx.xgVariation.update(e.parameter, e.value, 0);
-                const variation = this.xgRouting.variation;
-                switch (e.parameter) {
-                    case "partNumber": {
-                        variation.part = e.value;
-                        break;
-                    }
-                    case "type": {
-                        variation.type = e.value;
-                        break;
-                    }
-                    case "connection": {
-                        variation.insertionMode = e.value === "insertion";
-                        break;
-                    }
-                    default: {
-                        return;
-                    }
-                }
-                this.updateXGInsertionLabels();
-                return;
-            }
-            case "xgInsertion": {
-                fx.xgInsertion.update(e.parameter, e.value, e.insertionNumber);
-                const block = this.xgRouting.insertions[e.insertionNumber];
-                if (e.parameter === "partNumber") {
-                    block.part = e.value;
-                } else if (e.parameter === "type") {
-                    block.type = e.value;
-                } else {
-                    return;
-                }
-                this.updateXGInsertionLabels();
-                return;
-            }
-        }
-        if (e.effect === "gsEqualizer") {
-            fx.equalizer[e.parameter].update(e.value);
-            return;
-        }
-        if (e.effect === "gsInsertion") {
-            switch (e.parameter) {
-                default: {
-                    if (typeof e.parameter === "number") {
-                        const param =
-                            this.currentInsertionEffect.controllers.get(
-                                e.parameter
-                            );
-                        if (!param) {
-                            return;
-                        }
-                        param.update(e.value);
-                    }
-
-                    break;
-                }
-
-                case "sendLevelToReverb": {
-                    fx.insertion.reverb.update(e.value);
-                    break;
-                }
-
-                case "sendLevelToChorus": {
-                    fx.insertion.chorus.update(e.value);
-                    break;
-                }
-                case "sendLevelToDelay": {
-                    fx.insertion.delay.update(e.value);
-                    break;
-                }
-
-                case "sendEQSwitch": {
-                    fx.insertion.sendEQSwitch.classList.toggle(
-                        "enabled",
-                        e.value
-                    );
-                    break;
-                }
-
-                case "type": {
-                    let targetEffect = e.value;
-                    if (!fx.insertion.effects.get(targetEffect)) {
-                        // Thru
-                        targetEffect = 0;
-                    }
-                    this.currentInsertionEffect =
-                        fx.insertion.effects.get(targetEffect)!;
-
-                    // Hide all except the one we want
-                    for (const [key, param] of fx.insertion.effects) {
-                        for (const controllerGroup of param.controllerGroups) {
-                            controllerGroup.classList.toggle(
-                                "hidden",
-                                !(targetEffect === key)
-                            );
-                        }
-                    }
-                    fx.insertion.effectSelector.value = targetEffect.toString();
-                    fx.insertion.updateEffectDescription(targetEffect);
-                    this.renderer.efxText =
-                        gsInsertionEffectData.find(
-                            (fx) => fx.type === targetEffect
-                        )?.name ?? "Thru";
-
-                    // Reset its effects
-                    for (const controller of this.currentInsertionEffect.controllers.values()) {
-                        controller.reset();
-                    }
-                    fx.insertion.reverb.reset();
-                    fx.insertion.chorus.reset();
-                    fx.insertion.delay.reset();
-                    // The type change turns the send EQ switch back on
-                    fx.insertion.sendEQSwitch.classList.add("enabled");
-
-                    break;
-                }
-            }
-            return;
-        }
-        if (e.parameter === "macro") {
-            switch (e.effect) {
-                case "gsReverb": {
-                    fx.reverb.macro.value = e.value.toString();
-                    return;
-                }
-                case "gsChorus": {
-                    fx.chorus.macro.value = e.value.toString();
-                    return;
-                }
-                case "gsDelay": {
-                    fx.delay.macro.value = e.value.toString();
-                    return;
-                }
-            }
-        }
-        switch (e.effect) {
-            case "gsReverb": {
-                const param = gsReverbEffectData.params.find(
-                    (p) => p.p === e.parameter
-                );
-                if (!param) {
-                    return;
-                }
-                fx.reverb[e.parameter].update(e.value);
-                return;
-            }
-
-            case "gsChorus": {
-                const param = gsChorusEffectData.params.find(
-                    (p) => p.p === e.parameter
-                );
-                if (!param) {
-                    return;
-                }
-                fx.chorus[e.parameter].update(e.value);
-                return;
-            }
-            case "gsDelay": {
-                const param = gsDelayEffectData.params.find(
-                    (p) => p.p === e.parameter
-                );
-                if (!param) {
-                    return;
-                }
-                fx.delay[e.parameter].update(e.value);
-                return;
-            }
-        }
-    }
-
-    private showCCs(ccs: readonly ChannelControllerKey[]) {
-        for (const cc of ccs) {
-            for (const controller of this.controllers) {
-                Ut.show(controller.controllerMeters.get(cc)?.div);
-            }
-        }
-    }
-
-    private hideCCs(ccs: readonly ChannelControllerKey[]) {
-        for (const cc of ccs) {
-            for (const controller of this.controllers) {
-                Ut.hide(controller.controllerMeters.get(cc)?.div);
-            }
-        }
+        this.channelStrips.setUsedChannels(usedChannels);
+        this.gsInsertion.setUsedChannels(usedChannels);
     }
 }

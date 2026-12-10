@@ -1,6 +1,7 @@
 import type { SpessaSynthSettings } from "../settings.ts";
 import type { MIDIPatch, MIDIPatchFull } from "spessasynth_core";
 import { Ut } from "../../utils/other.js";
+import { CHANNEL_COLOR_VARIABLES } from "../../renderer/base/channel_colors.ts";
 import { getSpan } from "../sliders.js";
 import {
     type KeyboardThemeID,
@@ -9,9 +10,6 @@ import {
 
 export const USE_MIDI_RANGE = "midi range";
 
-/**
- * The channel colors are taken from synthui
- */
 export function _createKeyboardHandler(this: SpessaSynthSettings) {
     let channelNumber = 0;
 
@@ -69,8 +67,8 @@ export function _createKeyboardHandler(this: SpessaSynthSettings) {
         option.append(channelDisplay);
         option.append(nameDisplay);
         option.style.background =
-            this.synthui.channelColors[
-                channelNumber % this.synthui.channelColors.length
+            CHANNEL_COLOR_VARIABLES[
+                channelNumber % CHANNEL_COLOR_VARIABLES.length
             ];
         option.style.color = "rgb(0, 0, 0)";
 
@@ -186,7 +184,7 @@ export function _createKeyboardHandler(this: SpessaSynthSettings) {
     );
 
     // QoL: change selected channel if the given channel is muted
-    this.synthui.onMute.push((channel, isMuted) => {
+    this.synthui.events.on("mute", (channel, isMuted) => {
         if (isMuted && channel === this.midiKeyboard.channel) {
             // Find the first non-selected channel
             let channelNumber = 0;

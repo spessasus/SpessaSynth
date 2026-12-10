@@ -3,11 +3,6 @@ import {
     browserCanvasFactory,
     type RendererCanvasFactory
 } from "../base/renderer.ts";
-import {
-    createXGRouting,
-    getXGInsertionLabels
-} from "../base/xg_insertion_labels.ts";
-import { gsInsertionEffectData } from "../../synthesizer_ui/methods/gs_effect_params.ts";
 import { ProgramTracker } from "../base/program_tracker.ts";
 import {
     STABILIZE_WAVEFORMS_FFT_MULTIPLIER,
@@ -224,8 +219,6 @@ export class OfflineRenderer extends BaseRenderer {
             efxAssign: false
         })
     );
-    // The render synthesizer is fresh, so every block starts with its defaults
-    private readonly xgRouting = createXGRouting();
     private readonly globalParams: RendererGlobalParams = {
         systemKeyShift: 0,
         systemFineTune: 0,
@@ -557,57 +550,7 @@ export class OfflineRenderer extends BaseRenderer {
                     break;
                 }
                 case "effectChange": {
-                    const data = e.data;
-                    switch (data.effect) {
-                        case "gsInsertion": {
-                            if (data.parameter === "type") {
-                                this.texts.efxName =
-                                    gsInsertionEffectData.find(
-                                        (fx) => fx.type === data.value
-                                    )?.name ?? "Thru";
-                            }
-                            break;
-                        }
-                        case "xgInsertion": {
-                            const block =
-                                this.xgRouting.insertions[data.insertionNumber];
-                            if (data.parameter === "partNumber") {
-                                block.part = data.value;
-                            } else if (data.parameter === "type") {
-                                block.type = data.value;
-                            } else {
-                                break;
-                            }
-                            this.updateXGLabels();
-                            break;
-                        }
-                        case "xgVariation": {
-                            const variation = this.xgRouting.variation;
-                            switch (data.parameter) {
-                                case "partNumber": {
-                                    variation.part = data.value;
-                                    break;
-                                }
-                                case "type": {
-                                    variation.type = data.value;
-                                    break;
-                                }
-                                case "connection": {
-                                    variation.insertionMode =
-                                        data.value === "insertion";
-                                    break;
-                                }
-                                default: {
-                                    break;
-                                }
-                            }
-                            this.updateXGLabels();
-                            break;
-                        }
-                        default: {
-                            break;
-                        }
-                    }
+                    this.effectChange(e.data);
                     break;
                 }
                 case "programChange": {
@@ -689,13 +632,6 @@ export class OfflineRenderer extends BaseRenderer {
     private updateGlobalState() {
         for (let ch = 0; ch < this.parts.length; ch++) {
             this.updatePartState(ch);
-        }
-    }
-
-    private updateXGLabels() {
-        const labels = getXGInsertionLabels(this.xgRouting);
-        for (const [channel, label] of labels.entries()) {
-            this.parts[channel].xgInsertion = label;
         }
     }
 

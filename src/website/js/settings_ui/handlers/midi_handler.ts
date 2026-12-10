@@ -1,9 +1,23 @@
 import { isMobile } from "../../utils/is_mobile.js";
 import type { SpessaSynthSettings } from "../settings.ts";
 import { MIDIDeviceHandler } from "spessasynth_lib";
+import { MIDIMessageTypes } from "spessasynth_core";
 import { Ut } from "../../utils/other.js";
 
+export type LibMIDIOutput =
+    typeof MIDIDeviceHandler.prototype.outputs extends Map<unknown, infer V>
+        ? V
+        : never;
+
 export function _createMidiSettingsHandler(this: SpessaSynthSettings) {
+    // The external synth gets the GS/XG reset button's message too
+    this.synthui.events.on("reset", (message) =>
+        this.midiOutputPorts.primary?.port?.send([
+            MIDIMessageTypes.systemExclusive,
+            ...message
+        ])
+    );
+
     MIDIDeviceHandler.createMIDIDeviceHandler()
         .then((handler) => {
             this.createMIDIInputHandler(handler);
@@ -89,7 +103,7 @@ export function _createMidiOutputHandler(
     }
     const select = this.htmlControls.midi.outputSelector;
     const ports = this.htmlControls.midi.portSelectors;
-    const extraPorts = this.synthui.outputPorts.extra;
+    const extraPorts = this.midiOutputPorts.extra;
     const portWrapper = this.htmlControls.midi.portSelectorsWrapper;
     Ut.hide(portWrapper);
 
@@ -115,14 +129,14 @@ export function _createMidiOutputHandler(
         if (!handler.outputs) {
             return;
         }
-        this.synthui.outputPorts.primary?.disconnect(this.seq);
-        this.synthui.outputPorts.primary = undefined;
+        this.midiOutputPorts.primary?.disconnect(this.seq);
+        this.midiOutputPorts.primary = undefined;
         const target = handler.outputs.get(select.value);
         // QoL: Disable skipping to first note-on for external MIDI playback
         // A lot MIDIs space out the messages to not overflow the MIDI cables.
         // Spessasynth doesn't have this limitation.
         if (target) {
-            this.synthui.outputPorts.primary = target;
+            this.midiOutputPorts.primary = target;
             target.connect(this.seq, 0);
             this.seq.skipToFirstNoteOn = false;
             this.seq.externalMIDIPlayback = true;

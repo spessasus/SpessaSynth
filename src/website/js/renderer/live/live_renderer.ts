@@ -210,6 +210,12 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
             () => this.programTracker.addChannelTracker()
         );
 
+        this.synth.eventHandler.addEvent(
+            "effectChange",
+            "renderer-effect-change",
+            (e) => this.effectChange(e)
+        );
+
         // Set up synth display event
         synth.eventHandler.addEvent(
             "displayMessage",
@@ -281,14 +287,6 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
         this.notesFall = value;
     }
 
-    public get efxText() {
-        return this.texts.efxName;
-    }
-
-    public set efxText(value: string) {
-        this.texts.efxName = value;
-    }
-
     protected _analyserFftSize = CHANNEL_ANALYSER_FFT;
 
     public get analyserFftSize() {
@@ -335,12 +333,6 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
 
     protected get highPerformanceMode() {
         return this.synth.systemParameters.blackMIDIMode;
-    }
-
-    public setXGInsertion(channel: number, text: string) {
-        if (channel < this.parts.length) {
-            this.parts[channel].xgInsertion = text;
-        }
     }
 
     // Live_renderer.ts

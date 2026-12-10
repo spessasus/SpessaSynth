@@ -108,6 +108,7 @@
     --voice-selector-hover-color: #fff;
     --voice-meter-text-color: #ccc;
     --voice-meter-text-shadow: 1px 1px 2px #000;
+    --synthui-part-option-color: rgb(0, 0, 0);
 
     /* notifications */
     --notification-shadow-color: #333;

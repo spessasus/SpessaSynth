@@ -33,13 +33,25 @@ import { writeDLS } from "./export/export_dls.ts";
 import { URLParamUtils } from "../utils/url_params.ts";
 import { decodeDefaultImpulseResponse } from "../reverb/compressed_reverb_decoder.ts";
 import { LiveRenderer } from "../renderer/live/live_renderer.ts"; // This enables transitions on the body because if we enable them during loading time, it flash-bangs us with white
-import {
-    CHANNEL_COLOR_VARIABLES,
-    CHANNEL_COLORS
-} from "../renderer/base/channel_colors.ts";
+import { CHANNEL_COLORS } from "../renderer/base/channel_colors.ts";
 
 // This enables transitions on the body because if we enable them during loading time, it flash-bangs us with white
 document.body.classList.add("load");
+
+/**
+ * The inputs that take no typed text. They keep focus after a click, and the keys still work there.
+ */
+const NON_TEXT_INPUT_TYPES = new Set([
+    "file",
+    "range",
+    "checkbox",
+    "radio",
+    "color",
+    "button",
+    "submit",
+    "reset",
+    "image"
+]);
 
 /**
  * Manager.js
@@ -487,20 +499,24 @@ export class Manager {
         window.addEventListener("orientationchange", checkResize.bind(this));
 
         // Set up synth UI
-        this.synthUI = new SynthesizerUI(
-            CHANNEL_COLOR_VARIABLES,
-            document.querySelector("#synthesizer_controls")!,
-            this.localeManager,
-            this.keyboard,
-            this.synth,
-            this.seq,
-            this.renderer
-        );
+        this.synthUI = new SynthesizerUI({
+            root: document.querySelector("#synthesizer_controls")!,
+            locale: this.localeManager,
+            keyboard: this.keyboard,
+            synth: this.synth,
+            sequencer: this.seq
+        });
 
         // Connect muting to renderer
-        this.synthUI.onMute.push((channel, isMuted) => {
+        this.synthUI.events.on("mute", (channel, isMuted) => {
             this.renderer?.setRenderPart(channel, !isMuted);
-        }, this.keyboard.onMute.bind(this.keyboard));
+            this.keyboard?.onMute(channel, isMuted);
+        });
+        this.synthUI.events.on("visibilityChange", (shown) =>
+            document
+                .querySelector(".top_part")
+                ?.classList.toggle("synthui_shown", shown)
+        );
 
         // Create a UI for music player mode
         this.musicModeUI = new MusicModeUI(
@@ -532,18 +548,18 @@ export class Manager {
             this.localeManager,
             this.audioDelay
         );
-        this.synthUI.onProgramChange = (channel) => {
+        this.synthUI.events.on("programChange", (channel) => {
             // QoL: change the keyboard channel to the changed one when user changed it: adjust selector here
             this.keyboard?.selectChannel(channel);
 
             this.settingsUI!.htmlControls.keyboard.selectedChannel.value =
                 channel.toString();
-        };
+        });
 
         // Transpose should also preview in pause mode #182
-        this.synthUI.onTranspose = () => {
-            this.renderer?.renderOneFrame();
-        };
+        this.synthUI.events.on("transpose", () =>
+            this.renderer?.renderOneFrame()
+        );
 
         // Set up drop file handler
         new DropFileHandler(async (data) => {
@@ -591,8 +607,8 @@ export class Manager {
                 if (
                     target instanceof HTMLTextAreaElement ||
                     (target instanceof HTMLInputElement &&
-                        target.type !== "range" &&
-                        target.type !== "checkbox")
+                        !NON_TEXT_INPUT_TYPES.has(target.type)) ||
+                    (target instanceof HTMLElement && target.isContentEditable)
                 ) {
                     return;
                 }
@@ -620,6 +636,36 @@ export class Manager {
                         this.keyboardMode = !this.keyboardMode;
                         this.renderer!.showKeyboardMode = this.keyboardMode;
                         this.renderer!.renderOneFrame();
+                        break;
+                    }
+
+                    case keybinds.synthesizerUIShow: {
+                        e.preventDefault();
+                        this.synthUI?.toggleVisibility();
+                        break;
+                    }
+
+                    // The settings key closes the synthesizer UI, the settings close themselves on its key
+                    case keybinds.settingsShow: {
+                        this.synthUI?.setVisibility(false);
+                        break;
+                    }
+
+                    case keybinds.blackMidiMode: {
+                        e.preventDefault();
+                        this.synth?.setSystemParameter(
+                            "blackMIDIMode",
+                            !this.synth.systemParameters.blackMIDIMode
+                        );
+                        this.synthUI?.refreshConfiguration();
+                        this.renderer?.renderOneFrame();
+                        break;
+                    }
+
+                    case keybinds.midiPanic: {
+                        e.preventDefault();
+                        this.synth?.stopAll(true);
+                        break;
                     }
                 }
             },

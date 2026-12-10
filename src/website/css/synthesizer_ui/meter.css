@@ -1,4 +1,4 @@
-.voice_meter {
+.synthui_meter {
     cursor: not-allowed;
     border-width: 1px;
     border-style: solid;
@@ -7,11 +7,11 @@
     overflow: hidden;
 }
 
-.voice_meter.editable {
+.synthui_meter.editable {
     cursor: e-resize;
 }
 
-.voice_meter .voice_meter_bar {
+.synthui_meter_bar {
     position: relative;
     display: block;
     height: 100%;
@@ -19,15 +19,15 @@
     background-color: var(--primary-color);
 }
 
-.voice_meter.default_color .voice_meter_bar {
+.synthui_meter.default_color .synthui_meter_bar {
     filter: brightness(1.4);
 }
 
-.voice_meter_bar_smooth {
+.synthui_meter_bar_smooth {
     transition: width ease-in-out 100ms;
 }
 
-.voice_meter .voice_meter_text {
+.synthui_meter_text {
     position: absolute;
     z-index: 1;
     height: var(--voice-meter-height);
@@ -44,12 +44,12 @@
     text-overflow: ellipsis;
 }
 
-.locked_meter {
-    border-radius: 0 !important;
+.synthui_meter.locked {
+    border-radius: 0;
 }
 
-.locked_meter p {
+.synthui_meter.locked .synthui_meter_text {
     font-weight: bold;
     font-style: italic;
-    color: red !important;
+    color: var(--synthui-locked-color);
 }

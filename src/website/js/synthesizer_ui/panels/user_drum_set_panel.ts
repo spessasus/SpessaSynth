@@ -1,8 +1,6 @@
-import type { PresetListElement } from "../synthetizer_ui.ts";
+import { LOCALE_PATH, type PresetListElement } from "../shared.ts";
 import { clamp, Ut } from "../../utils/other.ts";
 import { getKeyShift } from "../../utils/key_shift.ts";
-import type { Synthesizer } from "../../utils/synthesizer.ts";
-import type { LocaleManager } from "../../manager/locale_manager.ts";
 import { isSharpMIDINote } from "../../canvas_keyboard/base/key_style.ts";
 import {
     DrumParameterUtils,
@@ -14,11 +12,17 @@ import {
     MIDIUtils,
     type UserDrumSetParameter
 } from "spessasynth_core";
-import { Selector } from "./synthui_selector.ts";
-import { Meter } from "./synthui_meter.ts";
-import { xgPanDisplay } from "./xg_effect_params.ts";
-import { createLockButton } from "./lock_button.ts";
+import { PresetSelector } from "../widgets/preset_selector.ts";
+import { Meter } from "../widgets/meter.ts";
+import { xgPanDisplay } from "../../effects/xg_effect_params.ts";
+import { createLocalizedButton, createRow } from "../widgets/dom.ts";
+import { sendUnlocked } from "../sending.ts";
+import { type PanelContext, PanelLock, SynthUIPanel } from "./panel.ts";
+import type { PresetLists } from "../presets.ts";
+import type { SynthUIEvents } from "../synthui_events.ts";
+import type { LiveKeyboard } from "../../canvas_keyboard/live/live_keyboard.ts";
 
+const PATH = LOCALE_PATH + "effectsConfig.userDrumSet.";
 const DRUM_SET_COUNT = 2;
 const FIRST_USER_DRUM = 64;
 const KEY_COUNT = 128;
@@ -69,14 +73,13 @@ function userSetOf(patch: MIDIPatchFull) {
         : -1;
 }
 
-export class UserDrumSetEditor {
-    public readonly wrapper;
-    public readonly toggleLock;
-    private readonly synth;
-    private readonly locale;
-    private readonly path;
-    private readonly isControllerShown;
-    private isLocked = false;
+/**
+ * The GS user drum set editor.
+ */
+export class UserDrumSetPanel extends SynthUIPanel {
+    private readonly lock;
+    // The synthesizer UI starts hidden
+    private controllerShown = false;
     private followPlaying = false;
     // The key that follow playing selects on the next frame
     private followKey = 0;
@@ -116,16 +119,26 @@ export class UserDrumSetEditor {
         HTMLButtonElement
     >();
 
+    /**
+     * Creates the panel.
+     * @param context what the synthesizer UI gives every panel.
+     * @param presets the sorted preset lists, the GS drum kits fill the selectors.
+     * @param events the synthesizer UI's events, the panel follows whether the UI is open.
+     * @param keyboard the main keyboard, its pressed keys select keys here.
+     */
     public constructor(
-        synth: Synthesizer,
-        localeManager: LocaleManager,
-        path: string,
-        isControllerShown: () => boolean
+        context: PanelContext,
+        presets: PresetLists,
+        events: SynthUIEvents,
+        keyboard: LiveKeyboard
     ) {
-        this.synth = synth;
-        this.isControllerShown = isControllerShown;
-        this.locale = localeManager;
-        this.path = path;
+        super(context, PATH);
+        events.on("visibilityChange", (shown) => {
+            this.controllerShown = shown;
+        });
+        keyboard.onNotePressed = (midiNote) =>
+            this.pickKey(keyboard.channel, midiNote);
+        const localeManager = this.locale;
 
         for (let drumSet = 0; drumSet < DRUM_SET_COUNT; drumSet++) {
             this.drumSets.push(
@@ -133,44 +146,19 @@ export class UserDrumSetEditor {
             );
         }
 
-        const wrapper = document.createElement("div");
-        this.wrapper = wrapper;
-        wrapper.classList.add(
-            "effect_wrapper",
-            "synthui_tab",
-            "user_drum_editor"
-        );
-        Ut.hide(wrapper);
-        // Title, subtitle
-        {
-            const title = document.createElement("h2");
-            this.locale.bindObjectProperty(
-                title,
-                "textContent",
-                path + "title"
-            );
-            wrapper.append(title);
-
-            const subtitle = document.createElement("h4");
-            this.locale.bindObjectProperty(
-                subtitle,
-                "textContent",
-                path + "description"
-            );
-            wrapper.append(subtitle);
-        }
+        const wrapper = this.wrapper;
+        wrapper.classList.add("synthui_user_drum_panel");
 
         // Drum set selector, lock and follow playing
         {
-            const controlRow = document.createElement("div");
-            controlRow.classList.add("flex-wrap");
+            const controlRow = createRow();
             wrapper.append(controlRow);
 
             this.drumSetSelector = document.createElement("select");
             this.drumSetSelector.classList.add("synthui_button");
             localeManager.bindTooltip(
                 this.drumSetSelector,
-                path + "selector.description"
+                PATH + "selector.description"
             );
             controlRow.append(this.drumSetSelector);
             this.drumSetSelector.addEventListener("change", () => {
@@ -180,53 +168,48 @@ export class UserDrumSetEditor {
                 this.updateWarning();
             });
 
-            const lock = createLockButton(this.locale, (locked) => {
-                this.isLocked = locked;
-                this.synth.setSystemParameter("userDrumLock", locked);
-            });
-            this.toggleLock = lock.toggle;
-            controlRow.append(lock.button);
+            this.lock = new PanelLock(context, "userDrumLock");
+            controlRow.append(this.lock.button);
 
-            const follow = document.createElement("button");
-            follow.classList.add("synthui_button");
-            this.locale.bindObjectProperty(
-                follow,
-                "textContent",
-                path + "followPlaying.title"
+            const follow = createLocalizedButton(
+                this.locale,
+                PATH + "followPlaying",
+                () => {
+                    this.followPlaying = !this.followPlaying;
+                    follow.classList.toggle("enabled", this.followPlaying);
+                }
             );
-            this.locale.bindTooltip(follow, path + "followPlaying.description");
-            follow.addEventListener("click", () => {
-                this.followPlaying = !this.followPlaying;
-                follow.classList.toggle("enabled", this.followPlaying);
-            });
             controlRow.append(follow);
         }
 
         // Shown when no channel uses this set, since then the changes are not heard
         {
             this.warning = document.createElement("div");
-            this.warning.classList.add("user_drum_warning");
+            this.warning.classList.add("synthui_user_drum_warning");
             wrapper.append(this.warning);
 
             const text = document.createElement("span");
             this.locale.bindObjectProperty(
                 text,
                 "textContent",
-                path + "notInUse.title"
+                PATH + "notInUse.title"
             );
             this.warning.append(text);
 
             this.useButton = document.createElement("button");
-            this.useButton.classList.add("synthui_button");
+            this.useButton.classList.add(
+                "synthui_button",
+                "synthui_fit_button"
+            );
             this.locale.bindObjectProperty(
                 this.useButton,
                 "textContent",
-                path + "notInUse.use",
+                PATH + "notInUse.use",
                 this.useButtonArgs
             );
             this.locale.bindTooltip(
                 this.useButton,
-                path + "notInUse.description"
+                PATH + "notInUse.description"
             );
             this.useButton.addEventListener("click", () =>
                 this.programChangeUnlocked(
@@ -242,25 +225,25 @@ export class UserDrumSetEditor {
         // The key strip: all 128 keys in one row
         {
             const stripWrapper = document.createElement("div");
-            stripWrapper.classList.add("user_drum_strip_wrapper");
+            stripWrapper.classList.add("synthui_user_drum_strip_wrapper");
             wrapper.append(stripWrapper);
 
             this.strip = document.createElement("div");
-            this.strip.classList.add("user_drum_strip");
+            this.strip.classList.add("synthui_user_drum_strip");
             this.strip.tabIndex = 0;
             this.strip.setAttribute("role", "listbox");
             stripWrapper.append(this.strip);
 
             for (let midiNote = 0; midiNote < KEY_COUNT; midiNote++) {
                 const key = document.createElement("div");
-                key.classList.add("user_drum_key");
+                key.classList.add("synthui_user_drum_key");
                 key.classList.toggle("black", isSharpMIDINote(midiNote));
                 key.id = `user_drum_key_${midiNote}`;
                 key.setAttribute("role", "option");
                 key.setAttribute("aria-label", midiNote.toString());
                 key.dataset.tooltip = midiNote.toString();
                 const hit = document.createElement("span");
-                hit.classList.add("user_drum_key_hit");
+                hit.classList.add("synthui_user_drum_key_hit");
                 key.append(hit);
                 this.strip.append(key);
                 this.keyElements.push(key);
@@ -268,9 +251,9 @@ export class UserDrumSetEditor {
 
             // Key numbers every octave
             const labels = document.createElement("div");
-            labels.classList.add("user_drum_strip_labels");
+            labels.classList.add("synthui_user_drum_strip_labels");
             // Each key shows its own number as the tooltip, so the help goes here
-            this.locale.bindTooltip(labels, path + "strip.description");
+            this.locale.bindTooltip(labels, PATH + "strip.description");
             for (let midiNote = 0; midiNote < KEY_COUNT; midiNote += 12) {
                 const label = document.createElement("span");
                 label.textContent = midiNote.toString();
@@ -329,28 +312,28 @@ export class UserDrumSetEditor {
         // The selected key and its tools
         {
             const header = document.createElement("div");
-            header.classList.add("user_drum_key_header");
+            header.classList.add("synthui_user_drum_key_header");
             wrapper.append(header);
 
             const title = document.createElement("div");
-            title.classList.add("user_drum_key_title");
+            title.classList.add("synthui_user_drum_key_title");
             this.keyNumber = document.createElement("span");
-            this.keyNumber.classList.add("user_drum_key_number");
+            this.keyNumber.classList.add("synthui_user_drum_key_number");
             this.keyChanged = document.createElement("span");
-            this.keyChanged.classList.add("user_drum_key_changed");
+            this.keyChanged.classList.add("synthui_user_drum_key_changed");
             this.locale.bindObjectProperty(
                 this.keyChanged,
                 "textContent",
-                path + "changed"
+                PATH + "changed"
             );
             title.append(this.keyNumber, this.keyChanged);
             header.append(title);
 
             // The drum set this key takes its sound from
-            this.patchSelector = new Selector(
+            this.patchSelector = new PresetSelector(
                 [],
                 this.locale,
-                path + "keyParams.preset",
+                PATH + "keyParams.preset",
                 this.selectorArgs,
                 (patch: MIDIPatch) => {
                     this.applyParams({
@@ -362,47 +345,40 @@ export class UserDrumSetEditor {
             );
             header.append(this.patchSelector.mainButton);
 
-            const tools = document.createElement("div");
-            tools.classList.add("flex-wrap");
-            header.append(tools);
-            const makeTool = (name: string, onClick: () => unknown) => {
-                const button = document.createElement("button");
-                button.classList.add("synthui_button");
-                this.locale.bindObjectProperty(
-                    button,
-                    "textContent",
-                    path + `tools.${name}.title`
-                );
-                this.locale.bindTooltip(
-                    button,
-                    path + `tools.${name}.description`
-                );
-                button.addEventListener("click", onClick);
-                tools.append(button);
-                return button;
-            };
-            makeTool("reset", () =>
-                this.applyParams(
-                    DrumParameterUtils.DEFAULT_USER_DATA[this.selectedKey]
-                )
+            const resetButton = createLocalizedButton(
+                this.locale,
+                PATH + "tools.reset",
+                () =>
+                    this.applyParams(
+                        DrumParameterUtils.DEFAULT_USER_DATA[this.selectedKey]
+                    )
             );
             // The whole key is copied, sound included, so Paste makes an exact copy of it
-            makeTool("copy", () => {
-                this.copiedParams = { ...this.currentParams };
-                this.pasteButton.disabled = false;
-            });
-            this.pasteButton = makeTool("paste", () => {
-                if (this.copiedParams) {
-                    this.applyParams(this.copiedParams);
+            const copyButton = createLocalizedButton(
+                this.locale,
+                PATH + "tools.copy",
+                () => {
+                    this.copiedParams = { ...this.currentParams };
+                    this.pasteButton.disabled = false;
                 }
-            });
+            );
+            this.pasteButton = createLocalizedButton(
+                this.locale,
+                PATH + "tools.paste",
+                () => {
+                    if (this.copiedParams) {
+                        this.applyParams(this.copiedParams);
+                    }
+                }
+            );
             this.pasteButton.disabled = true;
+            header.append(createRow(resetButton, copyButton, this.pasteButton));
         }
 
         // Parameters of the selected key
         {
-            const params = document.createElement("div");
-            params.classList.add("effect_wrapper_params", "user_drum_params");
+            const params = createRow();
+            params.classList.add("synthui_user_drum_params");
             wrapper.append(params);
 
             // These are the drag meters of every other controller tab, so there is no typed input.
@@ -418,7 +394,7 @@ export class UserDrumSetEditor {
                         const semitones =
                             this.currentParams.sourceDrumSet === 1 ? v : v / 2;
                         return this.locale.getLocaleString(
-                            path + "keyParams.pitchCoarse.value",
+                            PATH + "keyParams.pitchCoarse.value",
                             [(semitones > 0 ? "+" : "") + semitones.toString()]
                         );
                     }
@@ -429,7 +405,7 @@ export class UserDrumSetEditor {
                     transform: (v) =>
                         v === 0
                             ? this.locale.getLocaleString(
-                                  path + "keyParams.pan.random"
+                                  PATH + "keyParams.pan.random"
                               )
                             : xgPanDisplay(v)
                 },
@@ -441,7 +417,7 @@ export class UserDrumSetEditor {
                     transform: (v) =>
                         v === 0
                             ? this.locale.getLocaleString(
-                                  path + "keyParams.assignGroup.off"
+                                  PATH + "keyParams.assignGroup.off"
                               )
                             : v.toString()
                 }
@@ -453,9 +429,8 @@ export class UserDrumSetEditor {
                 transform
             } of meterParams) {
                 const meter = new Meter({
-                    color: "",
                     locale: this.locale,
-                    localePath: path + `keyParams.${param}`,
+                    localePath: PATH + `keyParams.${param}`,
                     min,
                     max,
                     // Each key has its own defaults, so Reset Key restores them and Meter.reset is not used
@@ -470,25 +445,16 @@ export class UserDrumSetEditor {
             }
 
             const toggleGroup = document.createElement("div");
-            toggleGroup.classList.add(
-                "synthui_button_group",
-                "main_controller_element"
-            );
+            toggleGroup.classList.add("synthui_button_group");
             params.append(toggleGroup);
             for (const param of TOGGLE_PARAMS) {
-                const toggle = document.createElement("button");
-                toggle.classList.add("synthui_button");
-                this.locale.bindObjectProperty(
-                    toggle,
-                    "textContent",
-                    path + `keyParams.${param}.title`
-                );
-                this.locale.bindTooltip(
-                    toggle,
-                    path + `keyParams.${param}.description`
-                );
-                toggle.addEventListener("click", () =>
-                    this.applyParams({ [param]: !this.currentParams[param] })
+                const toggle = createLocalizedButton(
+                    this.locale,
+                    PATH + `keyParams.${param}`,
+                    () =>
+                        this.applyParams({
+                            [param]: !this.currentParams[param]
+                        })
                 );
                 toggleGroup.append(toggle);
                 this.toggles.set(param, toggle);
@@ -567,6 +533,17 @@ export class UserDrumSetEditor {
                 }
             }
         );
+
+        this.synth.eventHandler.addEvent("reset", "user-drum-set-editor", () =>
+            this.reset()
+        );
+        // The change events came before the editor existed, read the current sets instead
+        void context.snapshot.then((snapshot) =>
+            this.loadSets(snapshot.userDrumSets)
+        );
+
+        this.updateDrumList(presets.gsDrum);
+        presets.onChange(() => this.updateDrumList(presets.gsDrum));
     }
 
     private get currentParams() {
@@ -577,12 +554,12 @@ export class UserDrumSetEditor {
         // Background tabs still get note events, so skip the flashes nobody sees
         return (
             !document.hidden &&
-            this.isControllerShown() &&
+            this.controllerShown &&
             !this.wrapper.classList.contains("hidden")
         );
     }
 
-    public updateDrumList(drumList: PresetListElement[]) {
+    private updateDrumList(drumList: PresetListElement[]) {
         this.drumSetSelector.innerHTML = "";
         for (const drum of drumList.filter((d) => userSetOf(d) >= 0)) {
             const opt = document.createElement("option");
@@ -615,9 +592,9 @@ export class UserDrumSetEditor {
     }
 
     /**
-     * Takes the sets from a synth snapshot, as their change events came before the editor existed
+     * Takes the sets from a synth snapshot.
      */
-    public loadSets(sets: UserDrumSetParameter[][]) {
+    private loadSets(sets: UserDrumSetParameter[][]) {
         for (const [set, params] of sets.entries()) {
             for (const [midiNote, param] of params.entries()) {
                 Object.assign(this.drumSets[set][midiNote], param);
@@ -628,12 +605,12 @@ export class UserDrumSetEditor {
         this.showParams();
     }
 
-    public reset() {
+    private reset() {
         // A commit sent after the reset would select the user set again
         window.clearTimeout(this.commitTimeout);
         this.commitTimeout = undefined;
         this.editedSets.clear();
-        if (this.isLocked) {
+        if (this.lock.isLocked) {
             return;
         }
         for (const set of this.drumSets) {
@@ -655,7 +632,7 @@ export class UserDrumSetEditor {
     /**
      * Picks a key pressed on the main keyboard, if that keyboard plays drums
      */
-    public pickKey(channel: number, midiNote: number) {
+    private pickKey(channel: number, midiNote: number) {
         const key = this.playedKey(channel, midiNote);
         if (key >= 0 && this.isShown) {
             this.selectKey(key);
@@ -746,21 +723,20 @@ export class UserDrumSetEditor {
         bankLSB?: number
     ) {
         const channel = this.synth.midiChannels[channelNumber];
-        const lock = channel.systemParameters.presetLock;
-        if (lock) {
-            channel.setSystemParameter("presetLock", false);
-        }
-        if (bankLSB !== undefined) {
-            this.synth.controllerChange(
-                channelNumber,
-                MIDIControllers.bankSelectLSB,
-                bankLSB
-            );
-        }
-        this.synth.programChange(channelNumber, program);
-        if (lock) {
-            channel.setSystemParameter("presetLock", true);
-        }
+        sendUnlocked(
+            channel.systemParameters.presetLock,
+            (locked) => channel.setSystemParameter("presetLock", locked),
+            () => {
+                if (bankLSB !== undefined) {
+                    this.synth.controllerChange(
+                        channelNumber,
+                        MIDIControllers.bankSelectLSB,
+                        bankLSB
+                    );
+                }
+                this.synth.programChange(channelNumber, program);
+            }
+        );
     }
 
     private updateWarning() {
@@ -784,7 +760,7 @@ export class UserDrumSetEditor {
         this.targetChannel = target;
         this.useButtonArgs[0] = target + 1;
         this.useButton.textContent = this.locale.getLocaleString(
-            this.path + "notInUse.use",
+            PATH + "notInUse.use",
             this.useButtonArgs
         );
     }
@@ -820,15 +796,11 @@ export class UserDrumSetEditor {
                     value
                 ).data
         );
-        if (this.isLocked) {
-            this.synth.setSystemParameter("userDrumLock", false);
-        }
-        for (const message of messages) {
-            this.synth.systemExclusive(message);
-        }
-        if (this.isLocked) {
-            this.synth.setSystemParameter("userDrumLock", true);
-        }
+        this.lock.send(() => {
+            for (const message of messages) {
+                this.synth.systemExclusive(message);
+            }
+        });
 
         // The set only plays the new parameters after the program change that selects it.
         // Like on a Sound Canvas, that also resets the drum edits the song made on these channels.

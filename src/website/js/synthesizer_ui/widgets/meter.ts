@@ -1,5 +1,5 @@
 /**
- * Synthui_meter.js
+ * Meter.ts
  * purpose: manages a single visualization meter, handles user changing the value if set to do so
  */
 
@@ -16,8 +16,10 @@ export type MeterCallbackFunction = (
  * Options for creating a new Meter
  */
 export interface MeterOptions {
-    /** The color in CSS */
-    color: string;
+    /**
+     * The color in CSS, the theme's default meter color when left out
+     */
+    color?: string;
 
     /** If the smooth glide class should be added */
     smooth?: boolean;
@@ -93,13 +95,13 @@ export class Meter {
     // Global tracking
     public static currentMeter?: CurrentMeter;
     public readonly defaultValue;
-    public isLocked = true;
+    public isLocked = false;
     public readonly div: HTMLDivElement;
     public readonly bar: HTMLDivElement;
     public currentValue;
     public max;
     private readonly min;
-    private isShown = false;
+    private isShown = true;
     private isVisualValueSet = true;
     private readonly onLock;
     private readonly onEdit;
@@ -142,17 +144,9 @@ export class Meter {
         transform,
         rawText = ""
     }: MeterOptions) {
-        if (locale) {
-            locale.bindObjectProperty(this, "meterText", localePath + ".title");
-        } else {
-            this._meterText = rawText;
-        }
         this.min = min;
         this.max = max;
-        this.currentValue = -1;
-        this.isShown = true;
-        this.isVisualValueSet = true;
-        this.isLocked = false;
+        this.currentValue = def;
         this.onLock = onLock;
         this.onEdit = onEdit;
         this.step = step;
@@ -160,8 +154,8 @@ export class Meter {
         this.defaultValue = def;
 
         this.div = document.createElement("div");
-        this.div.classList.add("voice_meter", "controller_element");
-        if (color !== "none" && color !== "") {
+        this.div.classList.add("synthui_meter", "synthui_control");
+        if (color) {
             this.div.style.borderColor = color;
         } else {
             this.div.classList.add("default_color");
@@ -175,15 +169,15 @@ export class Meter {
         }
 
         this.bar = document.createElement("div");
-        this.bar.classList.add("voice_meter_bar");
+        this.bar.classList.add("synthui_meter_bar");
         if (smooth) {
-            this.bar.classList.add("voice_meter_bar_smooth");
+            this.bar.classList.add("synthui_meter_bar_smooth");
         }
-        this.bar.style.background = color;
+        this.bar.style.background = color ?? "";
         this.div.append(this.bar);
 
         this.text = document.createElement("p");
-        this.text.classList.add("voice_meter_text");
+        this.text.classList.add("synthui_meter_text");
         this.div.append(this.text);
 
         if (onEdit) {
@@ -228,7 +222,13 @@ export class Meter {
 
             this.div.classList.add("editable");
         }
-        this.update(def);
+        // The text is set last, as setting it draws the meter
+        if (locale) {
+            locale.bindObjectProperty(this, "meterText", localePath + ".title");
+        } else {
+            this._meterText = rawText;
+        }
+        this.update(def, true);
     }
 
     private _meterText = "";
@@ -268,7 +268,7 @@ export class Meter {
             // No callback, it can't be locked
             return;
         }
-        this.div.classList.toggle("locked_meter", !this.isLocked);
+        this.div.classList.toggle("locked", !this.isLocked);
         this.isLocked = !this.isLocked;
         this.onLock(this.isLocked);
     }
@@ -276,18 +276,7 @@ export class Meter {
     public show() {
         this.isShown = true;
         if (!this.isVisualValueSet) {
-            const percentage = clamp(
-                (this.currentValue - this.min) / (this.max - this.min),
-                0,
-                1
-            );
-            this.bar.style.width = `${percentage * 100}%`;
-            const v = Math.round(this.currentValue * 100) / 100;
-            const transformed = this.transform
-                ? this.transform(v)
-                : v.toString();
-            this.text.textContent = this._meterText + transformed;
-            this.isVisualValueSet = true;
+            this.draw();
         }
     }
 
@@ -304,18 +293,7 @@ export class Meter {
         }
         this.currentValue = value;
         if (this.isShown) {
-            const percentage = clamp(
-                (value - this.min) / (this.max - this.min),
-                0,
-                1
-            );
-            this.bar.style.width = `${percentage * 100}%`;
-            const v = Math.round(value * 100) / 100;
-            const transformed = this.transform
-                ? this.transform(v)
-                : v.toString();
-            this.text.textContent = this._meterText + transformed;
-            this.isVisualValueSet = true;
+            this.draw();
         } else {
             this.isVisualValueSet = false;
         }
@@ -323,5 +301,21 @@ export class Meter {
 
     public reset() {
         this.update(this.defaultValue);
+    }
+
+    /**
+     * Draws the current value.
+     */
+    private draw() {
+        const percentage = clamp(
+            (this.currentValue - this.min) / (this.max - this.min),
+            0,
+            1
+        );
+        this.bar.style.width = `${percentage * 100}%`;
+        const v = Math.round(this.currentValue * 100) / 100;
+        const transformed = this.transform ? this.transform(v) : v.toString();
+        this.text.textContent = this._meterText + transformed;
+        this.isVisualValueSet = true;
     }
 }

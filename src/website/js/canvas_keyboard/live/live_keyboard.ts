@@ -26,6 +26,9 @@ function easeOut(progress: number) {
  */
 export class LiveKeyboard extends BaseKeyboard {
     public channel = 0;
+    /**
+     * One listener only, the user drum set panel sets it to pick the pressed key.
+     */
     public onNotePressed?: (midiNote: number, velocity: number) => unknown;
     public forceRenderOneFrame = false;
     protected readonly synth: Synthesizer;

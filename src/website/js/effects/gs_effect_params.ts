@@ -1,70 +1,27 @@
-import type { Meter } from "./synthui_meter.ts";
 import type {
     EffectChangeEvent,
     GlobalSystemParameter
 } from "spessasynth_core";
-import { InsertionValueConverter } from "./convert.ts";
+import { InsertionValueConverter } from "./insertion_value_converter.ts";
 
 export type GSReverbParams = Exclude<
     Extract<EffectChangeEvent, { effect: "gsReverb" }>["parameter"],
     "macro"
 >;
-export type GSReverbController = Record<GSReverbParams, Meter> & {
-    wrapper: HTMLElement;
-    macro: HTMLSelectElement;
-    toggleLock: () => unknown;
-};
 export type GSChorusParams = Exclude<
     Extract<EffectChangeEvent, { effect: "gsChorus" }>["parameter"],
     "macro"
 >;
-export type GSChorusController = Record<GSChorusParams, Meter> & {
-    wrapper: HTMLElement;
-    macro: HTMLSelectElement;
-    toggleLock: () => unknown;
-};
 export type GSDelayParams = Exclude<
     Extract<EffectChangeEvent, { effect: "gsDelay" }>["parameter"],
     "macro"
 >;
-
-export type GSDelayController = Record<GSDelayParams, Meter> & {
-    wrapper: HTMLElement;
-    macro: HTMLSelectElement;
-    toggleLock: () => unknown;
-};
 
 export type GSEqualizerParams = Extract<
     EffectChangeEvent,
     { effect: "gsEqualizer" }
 >["parameter"];
 
-export type GSEqualizerController = Record<GSEqualizerParams, Meter> & {
-    wrapper: HTMLElement;
-    toggleLock: () => unknown;
-    addNewChannel: () => unknown;
-    eqEnabledButtons: HTMLDivElement[];
-};
-
-export interface GSInsertionController {
-    wrapper: HTMLElement;
-    effectSelector: HTMLSelectElement;
-    sendEQSwitch: HTMLButtonElement;
-    toggleLock: () => unknown;
-    delay: Meter;
-    chorus: Meter;
-    reverb: Meter;
-    addNewChannel: () => unknown;
-    updateEffectDescription: (type?: number) => unknown;
-    efxAssignButtons: HTMLDivElement[];
-    /**
-     * Map<insertion type, {controllerWrapper: the wrapper of all the meters, controllers: Map<parameter address, Meter for that parameter>}>
-     */
-    effects: Map<
-        number,
-        { controllerGroups: HTMLElement[]; controllers: Map<number, Meter> }
-    >;
-}
 /**
  * Params:
  * "p" - param name

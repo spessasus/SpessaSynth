@@ -17,6 +17,7 @@ import {
     _createMidiOutputHandler,
     _createMidiSettingsHandler
 } from "./handlers/midi_handler.js";
+import type { LibMIDIOutput } from "./handlers/midi_handler.ts";
 import { _createKeyboardHandler } from "./handlers/keyboard_handler.js";
 import { localeList } from "../../locale/locale_list.js";
 import { keybinds } from "../utils/keybinds.js";
@@ -51,6 +52,13 @@ const niceDelayLookupTable = {
 
 export class SpessaSynthSettings {
     public readonly htmlControls;
+    /**
+     * The MIDI outputs the sequencer plays to: the primary one and the extra ports.
+     */
+    protected readonly midiOutputPorts: {
+        primary?: LibMIDIOutput;
+        extra: (LibMIDIOutput | undefined)[];
+    } = { extra: [] };
     protected readonly delay: DelayNode;
     protected readonly renderer;
     protected readonly synth: Synthesizer;
