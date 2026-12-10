@@ -61,6 +61,11 @@ export interface MeterOptions {
 
     /** Transform from the internal value into the displayed value */
     transform?: (value: number) => string;
+
+    /**
+     * Locale path of the text shown before the marker value in the meter text.
+     */
+    markerLocalePath?: string;
 }
 
 interface CurrentMeter {
@@ -110,6 +115,8 @@ export class Meter {
     private lastEdit?: number;
     private readonly text: HTMLParagraphElement;
     private readonly transform;
+    private markerValue?: number;
+    private readonly marker: HTMLDivElement;
 
     /**
      * Creates a new meter
@@ -127,6 +134,7 @@ export class Meter {
      * @param onLock
      * @param activeChangeCallback - when the isActive state changes
      * @param transform - transform from the internal value into the displayed value
+     * @param markerLocalePath - locale path of the text shown before the marker value
      */
     public constructor({
         color,
@@ -142,6 +150,7 @@ export class Meter {
         onLock,
         activeChangeCallback,
         transform,
+        markerLocalePath,
         rawText = ""
     }: MeterOptions) {
         this.min = min;
@@ -175,6 +184,11 @@ export class Meter {
         }
         this.bar.style.background = color ?? "";
         this.div.append(this.bar);
+
+        this.marker = document.createElement("div");
+        this.marker.classList.add("synthui_meter_marker");
+        this.marker.hidden = true;
+        this.div.append(this.marker);
 
         this.text = document.createElement("p");
         this.text.classList.add("synthui_meter_text");
@@ -223,6 +237,9 @@ export class Meter {
             this.div.classList.add("editable");
         }
         // The text is set last, as setting it draws the meter
+        if (locale && markerLocalePath) {
+            locale.bindObjectProperty(this, "markerText", markerLocalePath);
+        }
         if (locale) {
             locale.bindObjectProperty(this, "meterText", localePath + ".title");
         } else {
@@ -231,11 +248,14 @@ export class Meter {
         this.update(def, true);
     }
 
-    private _meterText = "";
+    private _markerText = "";
 
-    public get meterText(): string {
-        return this._meterText;
+    public set markerText(value: string) {
+        this._markerText = value;
+        this.update(this.currentValue, true);
     }
+
+    private _meterText = "";
 
     public set meterText(value: string) {
         this._meterText = value;
@@ -299,6 +319,21 @@ export class Meter {
         }
     }
 
+    /**
+     * Draws a thin line at the given value and shows it in the text, undefined removes it
+     */
+    public setMarker(value?: number) {
+        if (value === this.markerValue) {
+            return;
+        }
+        this.markerValue = value;
+        if (this.isShown) {
+            this.draw();
+        } else {
+            this.isVisualValueSet = false;
+        }
+    }
+
     public reset() {
         this.update(this.defaultValue);
     }
@@ -315,7 +350,15 @@ export class Meter {
         this.bar.style.width = `${percentage * 100}%`;
         const v = Math.round(this.currentValue * 100) / 100;
         const transformed = this.transform ? this.transform(v) : v.toString();
-        this.text.textContent = this._meterText + transformed;
+        let text = this._meterText + transformed;
+        if (this.markerValue === undefined) {
+            this.marker.hidden = true;
+        } else {
+            this.marker.hidden = false;
+            const m = Math.round(this.markerValue * 100) / 100;
+            text += ` (${this._markerText}${this.transform ? this.transform(m) : m})`;
+        }
+        this.text.textContent = text;
         this.isVisualValueSet = true;
     }
 }

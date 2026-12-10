@@ -75,6 +75,7 @@ export class SynthesizerUI {
     protected showOnlyUsedEnabled = false;
     protected animationId = -1;
     protected readonly presets;
+    private peakVoices = 0;
     private shown = false;
 
     public constructor(options: SynthesizerUIOptions) {
@@ -104,6 +105,7 @@ export class SynthesizerUI {
             this.voiceMeter = new Meter({
                 smooth: true,
                 localePath: LOCALE_PATH + "mainVoiceMeter",
+                markerLocalePath: LOCALE_PATH + "mainVoiceMeter.peak",
                 locale: this.locale,
                 min: 0,
                 max: DEFAULT_GLOBAL_SYSTEM_PARAMETERS.voiceCap,
@@ -398,6 +400,11 @@ export class SynthesizerUI {
             );
         }
 
+        this.synth.eventHandler.addEvent("reset", "synthui-peak-voices", () => {
+            this.peakVoices = 0;
+            this.voiceMeter.setMarker(undefined);
+        });
+
         window.setInterval(this.updateVoicesAmount.bind(this), 100);
 
         this.preparePresetListViews();
@@ -444,7 +451,12 @@ export class SynthesizerUI {
     }
 
     protected updateVoicesAmount() {
-        this.voiceMeter.update(this.synth.voiceCount);
+        const voices = this.synth.voiceCount;
+        this.voiceMeter.update(voices);
+        if (voices > this.peakVoices) {
+            this.peakVoices = voices;
+            this.voiceMeter.setMarker(voices);
+        }
 
         this.channelStrips.updateVoices();
     }

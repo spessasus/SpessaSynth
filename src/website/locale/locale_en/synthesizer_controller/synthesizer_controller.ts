@@ -10,7 +10,8 @@ export const synthesizerControllerLocale = {
     // Meters
     mainVoiceMeter: {
         title: "Voices: ",
-        description: "The total amount of voices currently playing"
+        description: "The total amount of voices currently playing",
+        peak: "Peak: "
     },
 
     mainVolumeMeter: {
