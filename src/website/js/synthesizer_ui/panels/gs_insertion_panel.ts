@@ -4,7 +4,7 @@ import { LOCALE_PATH } from "../shared.ts";
 import { Ut } from "../../utils/other.ts";
 import {
     type EffectChangeEvent,
-    type GSInsertionParameterMessage,
+    type AnalyzedMessage,
     MIDIUtils
 } from "spessasynth_core";
 import {
@@ -15,6 +15,7 @@ import {
 import { ChannelSwitchRows } from "../widgets/channel_switch_rows.ts";
 import { getEffectParamRange } from "../../effects/effect_param_meter.ts";
 import { type PanelContext, PanelLock, SynthUIPanel } from "./panel.ts";
+import { sendMessages } from "../sending.ts";
 
 const PATH = LOCALE_PATH + "effectsConfig.insertion.";
 
@@ -54,12 +55,17 @@ export class GSInsertionPanel extends SynthUIPanel {
         super(context, PATH);
 
         const send = (
-            parameter: GSInsertionParameterMessage["parameter"],
+            parameter: AnalyzedMessage.GSInsertionParam["parameter"],
             value: number | boolean
         ) =>
             this.lock.send(() =>
-                this.synth.systemExclusive(
-                    MIDIUtils.setGSInsertionParameter(0, parameter, value).data
+                sendMessages(
+                    this.synth,
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "GS Insertion Param",
+                        parameter,
+                        value
+                    } as AnalyzedMessage.GSInsertionParam)
                 )
             );
 

@@ -72,6 +72,9 @@ export function updateXGRouting(
     routing: ReturnType<typeof createXGRouting>,
     e: EffectChangeEvent
 ) {
+    // The part number is as sent, counted from the group of 4 ports the message came from.
+    // We keep it as the channel because the labels only cover channels 1-16 and a song with
+    // XG insertion parts past the first 4 ports is very rare. Such a part shows on a channel of the first port.
     switch (e.effect) {
         case "xgVariation": {
             const variation = routing.variation;

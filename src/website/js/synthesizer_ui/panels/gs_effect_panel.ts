@@ -1,6 +1,7 @@
 import type { GSParamType } from "../../effects/gs_effect_params.ts";
 import { Meter } from "../widgets/meter.ts";
 import type { EffectChangeEvent, MIDIMessage } from "spessasynth_core";
+import { sendMessages } from "../sending.ts";
 import { createRow } from "../widgets/dom.ts";
 import { getEffectParamRange } from "../../effects/effect_param_meter.ts";
 import { type PanelContext, PanelLock, SynthUIPanel } from "./panel.ts";
@@ -26,7 +27,7 @@ export class GSEffectPanel<E extends GSEffect> extends SynthUIPanel {
      * @param effect the effect this panel edits.
      * @param data the effect's parameters.
      * @param localePath the locale path of the panel.
-     * @param getMessage creates the system exclusive message that sets the given parameter.
+     * @param getMessage creates the messages that set the given parameter.
      * @param defaultMacro the macro shown before the synth reports one.
      */
     public constructor(
@@ -37,7 +38,7 @@ export class GSEffectPanel<E extends GSEffect> extends SynthUIPanel {
         getMessage: (
             parameter: GSEffectParams<E> | "macro",
             value: number
-        ) => MIDIMessage,
+        ) => MIDIMessage[],
         defaultMacro: number
     ) {
         super(context, localePath);
@@ -46,7 +47,7 @@ export class GSEffectPanel<E extends GSEffect> extends SynthUIPanel {
 
         const send = (parameter: GSEffectParams<E> | "macro", value: number) =>
             this.lock.send(() =>
-                this.synth.systemExclusive(getMessage(parameter, value).data)
+                sendMessages(this.synth, getMessage(parameter, value))
             );
 
         // Macro

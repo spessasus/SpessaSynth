@@ -1,10 +1,8 @@
 import { ANIMATION_REFLOW_TIME } from "../utils/animation_utils.js";
 import {
+    type AnalyzedMessage,
     DEFAULT_GLOBAL_SYSTEM_PARAMETERS,
-    MIDIUtils,
-    type XGChorusParameterMessage,
-    type XGInsertionParameterMessage,
-    type XGReverbParameterMessage
+    MIDIUtils
 } from "spessasynth_core";
 import type { Sequencer } from "spessasynth_lib";
 import { LOCALE_PATH } from "./shared.ts";
@@ -250,7 +248,11 @@ export class SynthesizerUI {
                 gsReverbEffectData,
                 LOCALE_PATH + "effectsConfig.reverb.",
                 (parameter, value) =>
-                    MIDIUtils.setGSReverbParameter(0, parameter, value),
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "GS Reverb Param",
+                        parameter,
+                        value
+                    }),
                 4
             );
             reverb.wrapper.append(
@@ -269,7 +271,11 @@ export class SynthesizerUI {
                 gsChorusEffectData,
                 LOCALE_PATH + "effectsConfig.chorus.",
                 (parameter, value) =>
-                    MIDIUtils.setGSChorusParameter(0, parameter, value),
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "GS Chorus Param",
+                        parameter,
+                        value
+                    }),
                 2
             );
             const delay = new GSEffectPanel(
@@ -278,7 +284,11 @@ export class SynthesizerUI {
                 gsDelayEffectData,
                 LOCALE_PATH + "effectsConfig.delay.",
                 (parameter, value) =>
-                    MIDIUtils.setGSDelayParameter(0, parameter, value),
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "GS Delay Param",
+                        parameter,
+                        value
+                    }),
                 0
             );
             const equalizer = new GSEqualizerPanel(context);
@@ -289,41 +299,45 @@ export class SynthesizerUI {
                 "xgReverb",
                 xgReverbData,
                 (parameter, value) =>
-                    MIDIUtils.setXGReverbParameter(
-                        0,
-                        parameter as XGReverbParameterMessage["parameter"],
-                        value as number
-                    )
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "XG Reverb Param",
+                        parameter,
+                        value
+                    } as AnalyzedMessage.XGReverbParam)
             );
             const xgChorus = new XGEffectPanel(
                 context,
                 "xgChorus",
                 xgChorusData,
                 (parameter, value) =>
-                    MIDIUtils.setXGChorusParameter(
-                        0,
-                        parameter as XGChorusParameterMessage["parameter"],
-                        value as number
-                    )
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "XG Chorus Param",
+                        parameter,
+                        value
+                    } as AnalyzedMessage.XGChorusParam)
             );
             const xgVariation = new XGEffectPanel(
                 context,
                 "xgVariation",
                 xgVariationData,
                 (parameter, value) =>
-                    MIDIUtils.setXGVariationParameter(0, parameter, value)
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "XG Variation Param",
+                        parameter,
+                        value
+                    } as AnalyzedMessage.XGVariationParam)
             );
             const xgInsertion = new XGEffectPanel(
                 context,
                 "xgInsertion",
                 xgInsertionData,
                 (parameter, value, insertionNumber) =>
-                    MIDIUtils.setXGInsertionParameter(
-                        0,
+                    MIDIUtils.fromAnalyzedMessage({
+                        type: "XG Insertion Param",
                         insertionNumber,
-                        parameter as XGInsertionParameterMessage["parameter"],
-                        value as number
-                    )
+                        parameter,
+                        value
+                    } as AnalyzedMessage.XGInsertionParam)
             );
             this.channelStrips = new ChannelStripList({
                 synth: this.synth,

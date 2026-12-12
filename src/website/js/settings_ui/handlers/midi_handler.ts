@@ -63,6 +63,23 @@ export function _createMidiInputHandler(
     }
     // No device
     const select = this.htmlControls.midi.inputSelector;
+    // The port the input plays on, A to P
+    const portSelect = this.htmlControls.midi.inputPortSelector;
+    for (let port = 0; port < 16; port++) {
+        const option = document.createElement("option");
+        option.value = port.toString();
+        option.textContent = `Port ${String.fromCodePoint(65 + port)}`;
+        portSelect.append(option);
+    }
+    const connectSelected = () => {
+        for (const input of handler.inputs.values()) {
+            input.disconnect(this.synth);
+        }
+        handler.inputs
+            .get(select.value)
+            ?.connect(this.synth, Number.parseInt(portSelect.value));
+    };
+    portSelect.addEventListener("change", connectSelected);
     for (const input of handler.inputs.values()) {
         const option = document.createElement("option");
         option.value = input.id;
@@ -70,13 +87,7 @@ export function _createMidiInputHandler(
         select.append(option);
     }
     select.addEventListener("change", () => {
-        if (!handler.inputs) {
-            return;
-        }
-        for (const i of handler.inputs) {
-            i[1].disconnect(this.synth);
-        }
-        handler.inputs.get(select.value)?.connect(this.synth);
+        connectSelected();
         this.saveSettings();
     });
     // Try to connect the first input (if it exists)
@@ -86,8 +97,8 @@ export function _createMidiInputHandler(
             return;
         }
 
-        firstInput[1].connect(this.synth);
         select.value = firstInput[0];
+        connectSelected();
     }
 }
 
@@ -171,7 +182,7 @@ export function _createMidiOutputHandler(
             const target = handler.outputs.get(port.value);
             if (target) {
                 extraPorts[p] = target;
-                target.connect(this.seq, portNumber * 16);
+                target.connect(this.seq, portNumber);
             }
         });
     }

@@ -14,6 +14,7 @@ import {
 import { createRow } from "../widgets/dom.ts";
 import { getEffectParamRange } from "../../effects/effect_param_meter.ts";
 import { type PanelContext, PanelLock, SynthUIPanel } from "./panel.ts";
+import { sendMessages } from "../sending.ts";
 import { CHANNEL_COLOR_VARIABLES } from "../../renderer/base/channel_colors.ts";
 
 type XGEffect = "xgReverb" | "xgChorus" | "xgVariation" | "xgInsertion";
@@ -55,6 +56,7 @@ export class XGEffectPanel extends SynthUIPanel {
     private readonly partSelectors = new Array<HTMLSelectElement>();
     private readonly channelNames = new Array<HTMLElement[]>();
     private isSystemConnection = false;
+    private readonly effect: XGEffect;
     /**
      * The number of the next channel to add.
      */
@@ -65,7 +67,7 @@ export class XGEffectPanel extends SynthUIPanel {
      * @param context what the synthesizer UI gives every panel.
      * @param effect the effect this panel edits.
      * @param data the block configuration.
-     * @param getMessage creates the system exclusive message that sets the given parameter.
+     * @param getMessage creates the messages that set the given parameter.
      */
     public constructor(
         context: PanelContext,
@@ -75,19 +77,23 @@ export class XGEffectPanel extends SynthUIPanel {
             parameter: XGParameter | "connection",
             value: number | XGVariationConnection,
             insertionNumber: number
-        ) => MIDIMessage
+        ) => MIDIMessage[]
     ) {
         super(context, data.localePath);
+        this.effect = effect;
         this.channelCount = this.synth.midiChannels.length;
 
         const send = (
             parameter: XGParameter | "connection",
             value: number | XGVariationConnection,
-            insertionNumber = 0
+            insertionNumber = 0,
+            port = 0
         ) =>
             this.lock.send(() =>
-                this.synth.systemExclusive(
-                    getMessage(parameter, value, insertionNumber).data
+                sendMessages(
+                    this.synth,
+                    getMessage(parameter, value, insertionNumber),
+                    port
                 )
             );
 
@@ -171,7 +177,8 @@ export class XGEffectPanel extends SynthUIPanel {
 
             // Part number
             let partSelector: HTMLSelectElement | undefined;
-            let part = 127;
+            // The channel routed through the block, -1 for none
+            let part = -1;
             if (data.hasPartNumber) {
                 const selector = document.createElement("select");
                 selector.classList.add("synthui_button");
@@ -190,7 +197,7 @@ export class XGEffectPanel extends SynthUIPanel {
                     selector.append(system);
                 }
                 const off = document.createElement("option");
-                off.value = "127";
+                off.value = "off";
                 this.locale.bindObjectProperty(
                     off,
                     "textContent",
@@ -209,10 +216,18 @@ export class XGEffectPanel extends SynthUIPanel {
                     if (this.isSystemConnection) {
                         send("connection", "insertion");
                     }
+                    if (selector.value === "off") {
+                        send("partNumber", 127, insertionNumber);
+                        return;
+                    }
+                    // XG part numbers count from the group of 4 ports the message arrives on.
+                    // A channel above 63 is sent from the first port of its group
+                    const channel = Number.parseInt(selector.value);
                     send(
                         "partNumber",
-                        Number.parseInt(selector.value),
-                        insertionNumber
+                        channel & 63,
+                        insertionNumber,
+                        (channel >> 6) * 4
                     );
                 });
                 typeWrapper.append(selector);
@@ -240,9 +255,9 @@ export class XGEffectPanel extends SynthUIPanel {
                     partSelector.value = this.isSystemConnection
                         ? "system"
                         : part.toString();
-                    // Unknown channel??
+                    // No part, or an unknown channel
                     if (partSelector.selectedIndex === -1) {
-                        partSelector.value = "127";
+                        partSelector.value = "off";
                     }
                 }
                 // The Dry/Wet only applies to the insertion connection
@@ -417,7 +432,25 @@ export class XGEffectPanel extends SynthUIPanel {
             }
 
             case "partNumber": {
-                section.setPart(value);
+                // The event has the part number as sent, which counts from the group of 4 ports it came from.
+                // With 64 channels or fewer there is only the first group, so it is the channel
+                if (value > 63) {
+                    section.setPart(-1);
+                } else if (this.synth.midiChannels.length <= 64) {
+                    section.setPart(value);
+                } else {
+                    void this.synth
+                        .getSnapshot()
+                        .then((snapshot) =>
+                            section.setPart(
+                                this.effect === "xgVariation"
+                                    ? snapshot.xgVariationPartChannel
+                                    : (snapshot.xgInsertionPartChannels[
+                                          insertionNumber
+                                      ] ?? -1)
+                            )
+                        );
+                }
                 return;
             }
 

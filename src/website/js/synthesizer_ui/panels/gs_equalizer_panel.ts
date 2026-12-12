@@ -9,6 +9,7 @@ import { appendHeader, createRow } from "../widgets/dom.ts";
 import { ChannelSwitchRows } from "../widgets/channel_switch_rows.ts";
 import { getEffectParamRange } from "../../effects/effect_param_meter.ts";
 import { type PanelContext, PanelLock, SynthUIPanel } from "./panel.ts";
+import { sendMessages } from "../sending.ts";
 
 const PATH = LOCALE_PATH + "effectsConfig.equalizer.";
 
@@ -46,12 +47,13 @@ export class GSEqualizerPanel extends SynthUIPanel {
                 def: param.d,
                 onEdit: (v) =>
                     this.lock.send(() =>
-                        this.synth.systemExclusive(
-                            MIDIUtils.setGSEqualizerParameter(
-                                0,
-                                param.p,
-                                Math.round(v)
-                            ).data
+                        sendMessages(
+                            this.synth,
+                            MIDIUtils.fromAnalyzedMessage({
+                                type: "GS Equalizer Param",
+                                parameter: param.p,
+                                value: Math.round(v)
+                            })
                         )
                     )
             });

@@ -231,6 +231,10 @@ export const settingsHtml = `
             <option value='-1' translate-path='locale.settings.midiSettings.midiInput.disabled'></option>
         </select>
         </div>
+
+        <div class='setting setting_select'><label for='midi_input_port_selector' translate-path-title='locale.settings.midiSettings.midiInputPort'></label>
+        <select id='midi_input_port_selector'></select>
+        </div>
         
         <div class='setting setting_select'><label for='midi_output_selector' translate-path-title='locale.settings.midiSettings.midiOutput'></label>
         <select id='midi_output_selector'>

@@ -7,6 +7,12 @@ export const midiSettingsLocale = {
         disabled: "Disabled"
     },
 
+    midiInputPort: {
+        title: "MIDI input port",
+        description:
+            "The port the MIDI input plays on. Port A is channels 1-16, port B is channels 17-32 and so on"
+    },
+
     midiOutput: {
         title: "MIDI output",
         description: "The port to play the MIDI file to",

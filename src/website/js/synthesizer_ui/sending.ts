@@ -1,4 +1,9 @@
-import { type ChannelMIDIParameter, MIDIUtils } from "spessasynth_core";
+import {
+    type AnalyzedMessage,
+    type ChannelMIDIParameter,
+    type MIDIMessage,
+    MIDIUtils
+} from "spessasynth_core";
 import type { Synthesizer } from "../utils/synthesizer.ts";
 
 /**
@@ -25,6 +30,22 @@ export function sendUnlocked(
 }
 
 /**
+ * Sends encoded MIDI messages to the synthesizer.
+ * @param synth the synthesizer.
+ * @param messages the messages to send.
+ * @param port the MIDI port they arrive on, 0 is port A.
+ */
+export function sendMessages(
+    synth: Synthesizer,
+    messages: MIDIMessage[],
+    port = 0
+) {
+    for (const message of messages) {
+        synth.sendMessage(message.toBytes(), { port });
+    }
+}
+
+/**
  * Sends a channel MIDI parameter as GS system exclusive, to the port of the channel.
  * @param synth the synthesizer.
  * @param channel the channel number, including the port offset.
@@ -37,14 +58,18 @@ export function sendChannelParameter<P extends keyof ChannelMIDIParameter>(
     parameter: P,
     value: ChannelMIDIParameter[P]
 ) {
-    const portChannel = channel % 16;
-    for (const message of MIDIUtils.setChannelMIDIParameter(
-        0,
-        portChannel,
-        "gs",
-        parameter,
-        value
-    )) {
-        synth.systemExclusive(message.data, channel - portChannel);
-    }
+    const port = channel >> 4;
+    sendMessages(
+        synth,
+        MIDIUtils.fromAnalyzedMessage(
+            {
+                type: "Channel MIDI Param",
+                channel,
+                parameter,
+                value
+            } as AnalyzedMessage.ChannelMIDIParam,
+            { port }
+        ),
+        port
+    );
 }

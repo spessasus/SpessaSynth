@@ -471,6 +471,9 @@ export class SpessaSynthSettings {
                 )!,
                 inputSelector: document.querySelector<HTMLSelectElement>(
                     "#midi_input_selector"
+                )!,
+                inputPortSelector: document.querySelector<HTMLSelectElement>(
+                    "#midi_input_port_selector"
                 )!
             },
 

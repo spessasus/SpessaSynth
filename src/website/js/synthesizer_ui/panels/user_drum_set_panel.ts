@@ -3,6 +3,7 @@ import { clamp, Ut } from "../../utils/other.ts";
 import { getKeyShift } from "../../utils/key_shift.ts";
 import { isSharpMIDINote } from "../../canvas_keyboard/base/key_style.ts";
 import {
+    type AnalyzedMessage,
     DrumParameterUtils,
     MIDI_DRUM_CHANNEL,
     MIDIControllers,
@@ -16,7 +17,7 @@ import { PresetSelector } from "../widgets/preset_selector.ts";
 import { Meter } from "../widgets/meter.ts";
 import { xgPanDisplay } from "../../effects/xg_effect_params.ts";
 import { createLocalizedButton, createRow } from "../widgets/dom.ts";
-import { sendUnlocked } from "../sending.ts";
+import { sendMessages, sendUnlocked } from "../sending.ts";
 import { type PanelContext, PanelLock, SynthUIPanel } from "./panel.ts";
 import type { PresetLists } from "../presets.ts";
 import type { SynthUIEvents } from "../synthui_events.ts";
@@ -786,21 +787,16 @@ export class UserDrumSetPanel extends SynthUIPanel {
             return;
         }
         // Built before unlocking, so a parameter the GS map lacks throws with the lock still on
-        const messages = changes.map(
-            ([param, value]) =>
-                MIDIUtils.setUserDrumParameter(
-                    0,
-                    drumSet,
-                    midiNote,
-                    param,
-                    value
-                ).data
+        const messages = changes.flatMap(([parameter, value]) =>
+            MIDIUtils.fromAnalyzedMessage({
+                type: "User Drum Setup",
+                drumSet,
+                midiNote,
+                parameter,
+                value
+            } as AnalyzedMessage.UserDrumSetup)
         );
-        this.lock.send(() => {
-            for (const message of messages) {
-                this.synth.systemExclusive(message);
-            }
-        });
+        this.lock.send(() => sendMessages(this.synth, messages));
 
         // The set only plays the new parameters after the program change that selects it.
         // Like on a Sound Canvas, that also resets the drum edits the song made on these channels.
