@@ -46,7 +46,8 @@ export function sendMessages(
 }
 
 /**
- * Sends a channel MIDI parameter as GS system exclusive, to the port of the channel.
+ * Sends a channel MIDI parameter as a GS part system exclusive, to the port of the channel.
+ * It reaches the part whatever its Rx. channel is.
  * @param synth the synthesizer.
  * @param channel the channel number, including the port offset.
  * @param parameter the parameter to set.
@@ -64,7 +65,7 @@ export function sendChannelParameter<P extends keyof ChannelMIDIParameter>(
         MIDIUtils.fromAnalyzedMessage(
             {
                 type: "Channel MIDI Param",
-                channel,
+                part: channel,
                 parameter,
                 value
             } as AnalyzedMessage.ChannelMIDIParam,
