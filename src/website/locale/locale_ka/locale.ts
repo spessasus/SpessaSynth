@@ -47,7 +47,6 @@ export const localeGeorgian = {
 
     exportFile: exportFile,
 
-    error: "შეცდომა",
     yes: "დიახ",
     no: "არა",
     none: "არცერთი",
@@ -57,15 +56,9 @@ export const localeGeorgian = {
     discord: "შემოუერთდით Discord სერვერს!",
     soundfontEditor: "SF2/DLS რედაქტორი",
     demoDownload: {
-        main: "ჩამოტვირთვა",
-        downloadLocal: {
-            title: "ლოკალური ვერსიის ჩამოტვირთვა",
-            description:
-                "ჩამოტვირთეთ SpessaSynth: Local Edition, რათა პროგრამა კომპიუტერზე ინტერნეტის გარეშეც გამოიყენოთ"
-        }
+        main: "ჩამოტვირთვა"
     },
     demoSongButton: "სადემონსტრაციო კომპოზიცია",
-    credits: "ავტორები",
     dropPrompt: "გადმოიტანეთ ფაილები აქ...",
 
     warnings: {

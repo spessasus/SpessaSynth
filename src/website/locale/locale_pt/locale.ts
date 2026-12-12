@@ -40,7 +40,6 @@ export const localePortuguese = {
     demoSoundfontUploadButton: "Envie a SoundFont",
     demoGithubPage: "Página do projeto",
     demoSongButton: "Música de demonstração",
-    credits: "Créditos",
     dropPrompt: "Solte os arquivos aqui...",
 
     warnings: {

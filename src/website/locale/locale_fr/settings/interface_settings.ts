@@ -40,11 +40,6 @@ export const interfaceSettings = {
         description: "Comme ceci !"
     },
 
-    useFirefox: {
-        firefox: "Le Navigateur Firefox",
-        recommended: "est fortement recommandé pour une performance optimale."
-    },
-
     showControls: {
         title: "Afficher les commandes",
         description: "Afficher les boutons des commandes de transport"

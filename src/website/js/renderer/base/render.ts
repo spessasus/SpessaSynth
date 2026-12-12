@@ -102,6 +102,14 @@ export function renderFullFrame(
         }
     }
 
+    if (this.renderParticles && !this.highPerformanceMode) {
+        this.updateParticles(currentTime);
+        this.noteParticles.draw(this.ctx);
+    } else {
+        // Leftover particles would never age and keep the live renderer drawing
+        this.noteParticles.reset(currentTime);
+    }
+
     let fps = 0;
     if (this.showFps) {
         const timeSinceLastFrame = performance.now() - this.frameTimeStart;

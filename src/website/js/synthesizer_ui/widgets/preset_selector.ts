@@ -1,9 +1,5 @@
 import { getFilterSvg, getLockSVG, getUnlockSVG } from "../../utils/icons.js";
-import {
-    ICON_SIZE,
-    LOCALE_PATH,
-    type PresetListElement
-} from "../synthetizer_ui.js";
+import { ICON_SIZE, LOCALE_PATH, type PresetListElement } from "../shared.ts";
 import { isMobile } from "../../utils/is_mobile.js";
 import { drumBankLabel, PresetListView } from "./preset_list_view.ts";
 import type { LocaleManager } from "../../manager/locale_manager.ts";
@@ -14,14 +10,14 @@ import {
 } from "spessasynth_core";
 
 /**
- * Syntui_selector.js
+ * Preset_selector.ts
  * purpose: manages a single selector element for selecting the presets
  */
 
 // Remembered between windows
 let filtersShown = false;
 
-export class Selector {
+export class PresetSelector {
     public readonly mainButton: HTMLButtonElement;
     // Shown on the  selector
     public value?: PresetListElement;
@@ -31,20 +27,23 @@ export class Selector {
     private menuView?: PresetListView;
     private selectedRow?: HTMLTableRowElement;
     private readonly locale;
+    private readonly localePath;
     private readonly localeArgs;
 
     private readonly editCallback;
     private readonly lockCallback;
     private selectionMenu?: HTMLDivElement;
     private locked = false;
-    private isWindowShown = false;
+    private windowShown = false;
+    // Picking the shown patch is reported too when it only stands in for a missing one
+    private valueIsFallback = false;
     private presetLock?: HTMLDivElement;
 
     /**
      * Creates a new selector
      * @param elements
      * @param locale
-     * @param descriptionPath locale path
+     * @param descriptionPath locale path, with .description and .selectionPrompt in it
      * @param descriptionArgs
      * @param editCallback
      * @param lockCallback
@@ -69,13 +68,17 @@ export class Selector {
         }
 
         this.mainButton = document.createElement("button");
-        this.mainButton.classList.add("voice_selector", "controller_element");
+        this.mainButton.classList.add(
+            "synthui_preset_selector",
+            "synthui_control"
+        );
         locale.bindTooltip(
             this.mainButton,
             descriptionPath + ".description",
             descriptionArgs
         );
         this.locale = locale;
+        this.localePath = descriptionPath;
         this.localeArgs = descriptionArgs;
 
         if (this.value) {
@@ -90,11 +93,22 @@ export class Selector {
         this.lockCallback = lockCallback;
     }
 
-    public lockSelector(locked: boolean) {
+    public get isWindowShown() {
+        return this.windowShown;
+    }
+
+    public get isLocked() {
+        return this.locked;
+    }
+
+    /**
+     * Sets the preset lock, redraws it and passes it to the lock callback.
+     */
+    public setLocked(locked: boolean) {
         // Double lock calls must be processed, see https://github.com/spessasus/SpessaSynth/issues/244
         this.locked = locked;
         this.lockCallback?.(this.locked);
-        this.mainButton.classList.toggle("locked_selector", locked);
+        this.mainButton.classList.toggle("locked", locked);
         if (this.presetLock) {
             this.presetLock.innerHTML = this.locked
                 ? getLockSVG(ICON_SIZE)
@@ -110,34 +124,35 @@ export class Selector {
          * Create the wrapper
          */
         this.selectionMenu = document.createElement("div");
-        this.selectionMenu.classList.add("voice_selector_wrapper");
+        this.selectionMenu.classList.add("synthui_preset_overlay");
         document
             .querySelectorAll(".spessasynth_main")[0]
             .append(this.selectionMenu);
         const selectionWindow = document.createElement("div");
-        selectionWindow.classList.add("voice_selector_window");
+        selectionWindow.classList.add("synthui_preset_window");
+
+        // The window only lives while it is open, so its text is set once instead of bound.
+        // Bindings are never removed and would pile up with every opening.
+        const text = (path: string, args?: (string | number)[]) =>
+            this.locale.getLocaleString(path, args);
 
         // Add title
         const selectionTitle = document.createElement("h2");
-        this.locale.bindObjectProperty(
-            selectionTitle,
-            "textContent",
-            LOCALE_PATH + "channelController.presetSelector.selectionPrompt",
+        selectionTitle.textContent = text(
+            this.localePath + ".selectionPrompt",
             this.localeArgs
         );
         selectionWindow.append(selectionTitle);
 
         // Add search wrapper
         const searchWrapper = document.createElement("div");
-        searchWrapper.classList.add("voice_selector_search_wrapper");
+        searchWrapper.classList.add("synthui_preset_search");
         selectionWindow.append(searchWrapper);
 
         // Search input
         const searchInput = document.createElement("input");
         searchInput.type = "text";
-        this.locale.bindObjectProperty(
-            searchInput,
-            "placeholder",
+        searchInput.placeholder = text(
             LOCALE_PATH + "channelController.presetSelector.searchPrompt"
         );
         searchWrapper.append(searchInput);
@@ -149,14 +164,13 @@ export class Selector {
             presetLock.innerHTML = this.locked
                 ? getLockSVG(ICON_SIZE)
                 : getUnlockSVG(ICON_SIZE);
-            this.locale.bindTooltip(
-                presetLock,
+            presetLock.dataset.tooltip = text(
                 LOCALE_PATH + "channelController.presetReset.description",
                 this.localeArgs
             );
-            presetLock.classList.add("voice_reset");
+            presetLock.classList.add("synthui_preset_tool");
             presetLock.addEventListener("click", () =>
-                this.lockSelector(!this.locked)
+                this.setLocked(!this.locked)
             );
             searchWrapper.append(presetLock);
             this.presetLock = presetLock;
@@ -166,7 +180,7 @@ export class Selector {
         const view = this.getView();
         selectionWindow.append(view.header);
         const tableWrapper = document.createElement("div");
-        tableWrapper.classList.add("voice_selector_table_wrapper");
+        tableWrapper.classList.add("synthui_preset_scroll");
         selectionWindow.append(tableWrapper);
 
         this.menuView = view;
@@ -191,7 +205,7 @@ export class Selector {
             }
             this.selectRow(
                 view.table.querySelector<HTMLTableRowElement>(
-                    ".voice_selector_option"
+                    ".synthui_preset_option"
                 ) ?? undefined,
                 false
             );
@@ -206,19 +220,15 @@ export class Selector {
         // Filter toggle
         const filterToggle = document.createElement("div");
         filterToggle.innerHTML = getFilterSvg(ICON_SIZE);
-        this.locale.bindTooltip(
-            filterToggle,
+        filterToggle.dataset.tooltip = text(
             LOCALE_PATH + "channelController.presetSelector.filterToggle",
             this.localeArgs
         );
-        filterToggle.classList.add("voice_reset");
-        filterToggle.classList.toggle("voice_selector_toggled", filtersShown);
+        filterToggle.classList.add("synthui_preset_tool");
+        filterToggle.classList.toggle("enabled", filtersShown);
         filterToggle.addEventListener("click", () => {
             filtersShown = !filtersShown;
-            filterToggle.classList.toggle(
-                "voice_selector_toggled",
-                filtersShown
-            );
+            filterToggle.classList.toggle("enabled", filtersShown);
             view.setFiltersShown(filtersShown);
             applySearch();
         });
@@ -250,7 +260,7 @@ export class Selector {
                             : this.selectedRow.previousElementSibling
                         : null;
                     while (next) {
-                        if (next.classList.contains("voice_selector_option")) {
+                        if (next.classList.contains("synthui_preset_option")) {
                             this.selectRow(next as HTMLTableRowElement, true);
                             return;
                         }
@@ -273,7 +283,7 @@ export class Selector {
             e.stopPropagation();
             this.hideSelectionMenu();
         });
-        this.isWindowShown = true;
+        this.windowShown = true;
         this.selectRow(this.selectedRow, false);
         if (!isMobile) {
             searchInput.focus();
@@ -286,14 +296,14 @@ export class Selector {
         }
         this.selectionMenu.remove();
         delete this.selectionMenu;
-        this.isWindowShown = false;
+        this.windowShown = false;
         // Leave it clean for the next window
         if (this.menuView) {
             this.menuView.onPick = undefined;
             this.menuView.onFilterChange = undefined;
             this.menuView.onKey = undefined;
             this.menuView.resetSearch();
-            this.selectedRow?.classList.remove("voice_selector_selected");
+            this.selectedRow?.classList.remove("selected");
         }
         this.selectedRow = undefined;
         this.menuView = undefined;
@@ -306,27 +316,42 @@ export class Selector {
             return;
         }
         this.elements = elements;
-        if (this.elements.length > 0) {
-            const firstEl = this.elements[0];
-            this.mainButton.textContent = this.getString(firstEl);
+        // Keep the current preset if the new list has it
+        const current = this.value;
+        const kept =
+            current && elements.find((e) => MIDIPatchTools.matches(e, current));
+        // The first preset only stands in for the missing one, so picking it must still send it
+        this.valueIsFallback = !kept;
+        // An empty list keeps the old preset, so the menu still opens
+        this.value = kept ?? elements[0] ?? current;
+        if (this.value) {
+            this.mainButton.textContent = this.getString(this.value);
         }
     }
 
-    public set(p: MIDIPatch) {
+    /**
+     * Shows a patch from the list
+     * @param p
+     * @param isFallback the patch is shown in place of one that is missing, so picking it still counts as a change
+     */
+    public set(p: MIDIPatch, isFallback = false) {
         if (!p) {
             throw new Error("Can't set a patch that does not exist.");
         }
         const patch = this.elements.find((e) => MIDIPatchTools.matches(e, p));
         if (!patch) {
+            // The shown preset is not the asked one, so picking it must still send it
+            this.valueIsFallback = true;
             return;
         }
         this.value = patch;
+        this.valueIsFallback = isFallback;
         const text = this.getString(patch);
         if (this.mainButton.textContent !== text) {
             this.mainButton.textContent = text;
         }
 
-        if (this.isWindowShown && this.menuView === this.getView()) {
+        if (this.windowShown && this.menuView === this.getView()) {
             this.selectRow(this.menuView.rowOf(patch), true);
         }
     }
@@ -363,14 +388,14 @@ export class Selector {
 
     private selectRow(row: HTMLTableRowElement | undefined, smooth: boolean) {
         if (row !== this.selectedRow) {
-            this.selectedRow?.classList.remove("voice_selector_selected");
+            this.selectedRow?.classList.remove("selected");
             this.selectedRow = row;
         }
         if (!row) {
             return;
         }
-        row.classList.add("voice_selector_selected");
-        if (this.isWindowShown || smooth) {
+        row.classList.add("selected");
+        if (this.windowShown || smooth) {
             row.scrollIntoView({
                 behavior: smooth ? "smooth" : "instant",
                 block: "center",
@@ -380,11 +405,11 @@ export class Selector {
     }
 
     private pickPreset(preset: PresetListElement) {
-        if (this.value !== preset) {
+        if (this.value !== preset || this.valueIsFallback) {
             this.editCallback?.(preset);
-            this.locked = true;
-            if (this.presetLock) {
-                this.presetLock.innerHTML = getLockSVG(ICON_SIZE);
+            // A picked preset stays until it is unlocked, if this selector has a lock
+            if (this.lockCallback) {
+                this.setLocked(true);
             }
         }
         this.hideSelectionMenu();

@@ -58,7 +58,6 @@ export const synthesizerControllerLocale = {
     },
 
     tabs: {
-        description: "Tabs: Sélectionnez ce que vous voulez configurer",
         channels: "Canaux MIDI",
         gsReverb: "Réverbération GS",
         gsChorus: "Chorus GS",
@@ -68,8 +67,7 @@ export const synthesizerControllerLocale = {
         xgChorus: "Chorus XG",
         xgVariation: "Variation XG",
         xgInsertion: "Insertion XG",
-        configuration: "Configuration",
-        userDrumSet: "Set de batterie de l'utilisateur"
+        configuration: "Configuration"
     },
 
     holdPedalDown: "La pédale de maintien est appuyée (Shift)",

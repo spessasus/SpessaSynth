@@ -1,5 +1,5 @@
 import { midiPatchNames } from "../../utils/patch_names.js";
-import { LOCALE_PATH, type PresetListElement } from "../synthetizer_ui.js";
+import { LOCALE_PATH, type PresetListElement } from "../shared.ts";
 import type { LocaleManager } from "../../manager/locale_manager.ts";
 import type { MIDIPatchFull } from "spessasynth_core";
 
@@ -85,8 +85,8 @@ export class PresetListView {
         if (!this.builtHeader) {
             const header = document.createElement("table");
             header.classList.add(
-                "voice_selector_table",
-                "voice_selector_columns"
+                "synthui_preset_table",
+                "synthui_preset_columns"
             );
             header.append(PresetListView.createColumns());
             const row = header.createTHead().insertRow();
@@ -143,11 +143,13 @@ export class PresetListView {
     // Both tables share the widths, so the columns line up
     private static createColumns() {
         const group = document.createElement("colgroup");
-        for (const width of ["5.5rem", "5.5rem", "5.5rem", ""]) {
+        // Bank LSB, bank MSB and program, the name takes the rest
+        for (let i = 0; i < 3; i++) {
             const col = document.createElement("col");
-            col.style.width = width;
+            col.classList.add("synthui_preset_number_column");
             group.append(col);
         }
+        group.append(document.createElement("col"));
         return group;
     }
 
@@ -260,7 +262,7 @@ export class PresetListView {
 
     private build() {
         const table = document.createElement("table");
-        table.classList.add("voice_selector_table");
+        table.classList.add("synthui_preset_table");
 
         table.append(PresetListView.createColumns());
 
@@ -270,7 +272,7 @@ export class PresetListView {
         let group: ProgramGroup | undefined;
         for (const preset of this.elements) {
             const row = document.createElement("tr");
-            row.classList.add("voice_selector_option");
+            row.classList.add("synthui_preset_option");
             this.presetToRow.set(preset, row);
             this.rowToPreset.set(row, preset);
             this.rowData.set(row, {
@@ -300,23 +302,20 @@ export class PresetListView {
             group!.rows.push(row);
 
             const presetName = document.createElement("td");
-            presetName.classList.add("voice_selector_preset_name");
+            presetName.classList.add("synthui_preset_name");
             presetName.textContent = preset.name;
 
             const presetProgram = document.createElement("td");
-            presetProgram.classList.add("voice_selector_preset_program");
             presetProgram.textContent = preset.program
                 .toString()
                 .padStart(3, "0");
 
             const presetBankMSB = document.createElement("td");
-            presetBankMSB.classList.add("voice_selector_preset_program");
             presetBankMSB.textContent =
                 drumBankLabel(preset) ??
                 preset.bankMSB.toString().padStart(3, "0");
 
             const presetBankLSB = document.createElement("td");
-            presetBankLSB.classList.add("voice_selector_preset_program");
             presetBankLSB.textContent = preset.bankLSB
                 .toString()
                 .padStart(3, "0");

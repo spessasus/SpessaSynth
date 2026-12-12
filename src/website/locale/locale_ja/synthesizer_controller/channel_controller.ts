@@ -102,7 +102,6 @@ export const channelControllerLocale = {
 
     groupSelector: {
         //"Select the group of MIDI Controllers to manipulate",
-        description: "操作するMIDIコントローラーのグループを選択",
         effects: "エフェクト",
         volumeEnvelope: "ボリュームエンベロープ",
         filter: "フィルタ",

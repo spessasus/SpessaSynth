@@ -49,7 +49,6 @@ export const localeEnglish = {
 
     localEdition: localEditionLocale,
 
-    error: "Error",
     yes: "Yes",
     no: "No",
     none: "None",
@@ -60,11 +59,6 @@ export const localeEnglish = {
     soundfontEditor: "SF2/DLS Editor",
     demoDownload: {
         main: "Download",
-        downloadLocal: {
-            title: "Download Local Edition",
-            description:
-                "Download SpessaSynth: Local Edition to use offline on your computer"
-        },
         dialogTitle: "Download SpessaSynth",
         dialogMessage:
             "Use SpessaSynth offline on your computer. Unpack the download and start SpessaSynth, it opens in your browser. Nothing else needs to be installed!",
@@ -79,7 +73,6 @@ export const localeEnglish = {
     demoSongPlay: "Play",
     demoSongRemoval:
         "If your song is on this list and you would like it removed, please email spesekspesek@gmail.com and it will be taken down. The songs are not stored in the SpessaSynth repository, they are hosted at https://github.com/spessasus/spessasynth-demo-songs/",
-    credits: "Credits",
     dropPrompt: "Drop files here...",
 
     warnings: {

@@ -1,0 +1,53 @@
+.synthui_panel {
+    display: flex;
+    flex-direction: column;
+    /* Use vh so phones have max width*/
+    max-width: 120vh;
+    margin: auto;
+    justify-content: safe center;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.synthui_panel h2 {
+    margin-bottom: 0;
+}
+
+.synthui_panel h4 {
+    font-style: italic;
+}
+
+.synthui_panel_description {
+    font-style: italic;
+    font-size: 0.9em;
+    margin-top: 0;
+}
+
+.synthui_panel > * {
+    width: auto;
+    margin-bottom: 1em;
+}
+
+@media (min-aspect-ratio: 0.8) {
+    .synthui_panel .synthui_meter {
+        min-width: 33%;
+    }
+
+    .synthui_insertion_params .synthui_meter {
+        min-width: 32%;
+    }
+}
+
+.synthui_efx_assign {
+    margin: auto;
+    justify-content: space-around;
+}
+
+.synthui_global_controls {
+    display: flex;
+    margin: 0.4em 0;
+}
+
+.synthui_part_option {
+    color: var(--synthui-part-option-color);
+}

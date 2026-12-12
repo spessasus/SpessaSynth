@@ -47,7 +47,6 @@ export const localeRussian = {
 
     exportFile: exportFile,
 
-    error: "Ошибка",
     yes: "Да",
     no: "Нет",
     none: "Нет",
@@ -57,15 +56,9 @@ export const localeRussian = {
     discord: "Присоединиться к серверу Discord!",
     soundfontEditor: "Редактор SF2/DLS",
     demoDownload: {
-        main: "Скачать",
-        downloadLocal: {
-            title: "Скачать локальную версию",
-            description:
-                "Скачайте SpessaSynth: Local Edition, чтобы использовать программу на компьютере без подключения к интернету"
-        }
+        main: "Скачать"
     },
     demoSongButton: "Демонстрационная композиция",
-    credits: "Авторы",
     dropPrompt: "Перетащите файлы сюда...",
 
     warnings: {

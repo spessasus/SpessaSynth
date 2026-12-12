@@ -78,6 +78,37 @@ export const rendererSettingsLocale = {
         description: "Enable showing current preset names for each waveform"
     },
 
+    toggleRenderingParticles: {
+        title: "Show note particles",
+        description:
+            "Enable fire-like particles coming out of the notes when they get pressed"
+    },
+
+    particleAmount: {
+        title: "Particle amount",
+        description: "How many particles come out of each pressed key"
+    },
+
+    particleHeight: {
+        title: "Particle height",
+        description: "How high the particles fly"
+    },
+
+    particleSize: {
+        title: "Particle size",
+        description: "The size of the particles"
+    },
+
+    particleWidth: {
+        title: "Particle width",
+        description: "How far the particles spread to the sides"
+    },
+
+    particleBrightness: {
+        title: "Particle brightness",
+        description: "How bright the particles are"
+    },
+
     toggleRenderingDotDisplay: {
         title: "Show dot display",
         description: "Enable drawing the GS/XG Dot Display mesages"

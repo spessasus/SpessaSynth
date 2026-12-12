@@ -1,0 +1,24 @@
+.synthui_dropdown {
+    left: 0;
+    display: none;
+    position: absolute;
+    background: linear-gradient(
+        115deg,
+        var(--synthui-background-start),
+        var(--synthui-background-middle),
+        var(--synthui-background-end)
+    );
+    backdrop-filter: blur(0.3rem);
+    top: 100%;
+    border-radius: 0 0 1em 1em;
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
+    width: 100%;
+    z-index: 127;
+    padding: 0.5em;
+    --tab-line: 1px solid var(--edge-strong-color);
+}
+
+.synthui_dropdown.shown {
+    transform: scaleX(1);
+}

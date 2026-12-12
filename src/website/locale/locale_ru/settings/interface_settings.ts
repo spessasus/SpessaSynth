@@ -39,12 +39,6 @@ export const interfaceSettings = {
         description: "Например, эту!"
     },
 
-    useFirefox: {
-        firefox: "Веб-браузер Firefox",
-        recommended:
-            "настоятельно рекомендуется для достижения наилучшей производительности."
-    },
-
     showControls: {
         title: "Показывать элементы управления",
         description: "Показывать кнопки управления воспроизведением"

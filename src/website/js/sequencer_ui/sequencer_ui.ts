@@ -22,7 +22,7 @@ import { createSlider } from "../settings_ui/sliders.js";
 import type { LocaleManager } from "../manager/locale_manager.ts";
 import type { MusicModeUI } from "../music_mode_ui/music_mode_ui.ts";
 import {
-    audioToWav,
+    AudioFiles,
     type MIDIMessage,
     type MIDIMessageType,
     MIDIMessageTypes
@@ -623,7 +623,7 @@ export class SequencerUI {
         });
 
         this.seq.eventHandler.addEvent("midiError", "sequi-midi-error", (e) => {
-            this.seq.pause();
+            this.seqPause();
             showNotification(
                 this.locale.getLocaleString("locale.warnings.warning"),
                 [
@@ -704,10 +704,7 @@ export class SequencerUI {
                 }
 
                 // The silencePlayer may have looped automatically
-                if (
-                    this.seq.midiData!.duration - seqTime < 0.3 &&
-                    seekTime < 0.1
-                ) {
+                if (this.seq.duration - seqTime < 0.3 && seekTime < 0.1) {
                     return;
                 }
                 this.seq.currentTime = seekTime;
@@ -1028,7 +1025,7 @@ export class SequencerUI {
             for (let i = 0; i < Math.min(8000, sampleDuration); i++) {
                 noise[i] = Math.sin(p * (i / 80_000)) * 0.0001;
             }
-            const buf = audioToWav([noise], 8000);
+            const buf = AudioFiles.writeWAV([noise], 8000);
             if (this.silencePlayer.src.startsWith("blob:")) {
                 URL.revokeObjectURL(this.silencePlayer.src);
             }

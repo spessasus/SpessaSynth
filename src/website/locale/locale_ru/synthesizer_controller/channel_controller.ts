@@ -124,7 +124,6 @@ export const channelControllerLocale = {
     },
 
     groupSelector: {
-        description: "Выберите группу MIDI-контроллеров для настройки",
         effects: "Эффекты",
         volumeEnvelope: "Огибающая громкости",
         filter: "Фильтр",

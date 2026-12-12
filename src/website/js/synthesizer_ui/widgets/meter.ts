@@ -1,10 +1,11 @@
 /**
- * Synthui_meter.js
+ * Meter.ts
  * purpose: manages a single visualization meter, handles user changing the value if set to do so
  */
 
 import { isMobile } from "../../utils/is_mobile.js";
 import type { LocaleManager } from "../../manager/locale_manager.ts";
+import { clamp } from "../../utils/other.ts";
 
 export type MeterCallbackFunction = (
     clickedValue: number,
@@ -15,8 +16,10 @@ export type MeterCallbackFunction = (
  * Options for creating a new Meter
  */
 export interface MeterOptions {
-    /** The color in CSS */
-    color: string;
+    /**
+     * The color in CSS, the theme's default meter color when left out
+     */
+    color?: string;
 
     /** If the smooth glide class should be added */
     smooth?: boolean;
@@ -45,6 +48,11 @@ export interface MeterOptions {
     /** Called when the value is edited */
     onEdit?: MeterCallbackFunction;
 
+    /**
+     * Rounds edited values to this step and calls onEdit only when the rounded value changes during a drag
+     */
+    step?: number;
+
     /** Called when the meter gets locked or unlocked */
     onLock?: (isLocked: boolean) => unknown;
 
@@ -53,15 +61,17 @@ export interface MeterOptions {
 
     /** Transform from the internal value into the displayed value */
     transform?: (value: number) => string;
+
+    /**
+     * Locale path of the text shown before the marker value in the meter text.
+     */
+    markerLocalePath?: string;
 }
 
 interface CurrentMeter {
     m: Meter;
     rect: DOMRect;
     activeChange?: (isActive: boolean) => unknown;
-    onEdit: MeterCallbackFunction;
-    max: number;
-    min: number;
 }
 
 if (!isMobile) {
@@ -79,14 +89,7 @@ if (!isMobile) {
             return;
         }
         const current = Meter.currentMeter;
-        const relativeLeft = current.rect.left;
-        const width = current.rect.width;
-        const relative = e.clientX - relativeLeft;
-        const percentage = Math.max(0, Math.min(1, relative / width));
-        current.onEdit(
-            percentage * (current.max - current.min) + current.min,
-            current.m
-        );
+        current.m.edit(e.clientX, current.rect);
         if (!current.m.isLocked) {
             current.m.toggleLock();
         }
@@ -97,17 +100,23 @@ export class Meter {
     // Global tracking
     public static currentMeter?: CurrentMeter;
     public readonly defaultValue;
-    public isLocked = true;
+    public isLocked = false;
     public readonly div: HTMLDivElement;
     public readonly bar: HTMLDivElement;
     public currentValue;
     public max;
     private readonly min;
-    private isShown = false;
+    private isShown = true;
     private isVisualValueSet = true;
     private readonly onLock;
+    private readonly onEdit;
+    private readonly step;
+    // The last value given to onEdit in this drag, when a step is set
+    private lastEdit?: number;
     private readonly text: HTMLParagraphElement;
     private readonly transform;
+    private markerValue?: number;
+    private readonly marker: HTMLDivElement;
 
     /**
      * Creates a new meter
@@ -121,9 +130,11 @@ export class Meter {
      * @param min
      * @param initialAndDefault
      * @param onEdit
+     * @param step - round edits to this and skip repeated ones
      * @param onLock
      * @param activeChangeCallback - when the isActive state changes
      * @param transform - transform from the internal value into the displayed value
+     * @param markerLocalePath - locale path of the text shown before the marker value
      */
     public constructor({
         color,
@@ -135,29 +146,25 @@ export class Meter {
         max = 100,
         def,
         onEdit,
+        step,
         onLock,
         activeChangeCallback,
         transform,
+        markerLocalePath,
         rawText = ""
     }: MeterOptions) {
-        if (locale) {
-            locale.bindObjectProperty(this, "meterText", localePath + ".title");
-        } else {
-            this._meterText = rawText;
-        }
         this.min = min;
         this.max = max;
-        this.currentValue = -1;
-        this.isShown = true;
-        this.isVisualValueSet = true;
-        this.isLocked = false;
+        this.currentValue = def;
         this.onLock = onLock;
+        this.onEdit = onEdit;
+        this.step = step;
         this.transform = transform;
         this.defaultValue = def;
 
         this.div = document.createElement("div");
-        this.div.classList.add("voice_meter", "controller_element");
-        if (color !== "none" && color !== "") {
+        this.div.classList.add("synthui_meter", "synthui_control");
+        if (color) {
             this.div.style.borderColor = color;
         } else {
             this.div.classList.add("default_color");
@@ -171,15 +178,20 @@ export class Meter {
         }
 
         this.bar = document.createElement("div");
-        this.bar.classList.add("voice_meter_bar");
+        this.bar.classList.add("synthui_meter_bar");
         if (smooth) {
-            this.bar.classList.add("voice_meter_bar_smooth");
+            this.bar.classList.add("synthui_meter_bar_smooth");
         }
-        this.bar.style.background = color;
+        this.bar.style.background = color ?? "";
         this.div.append(this.bar);
 
+        this.marker = document.createElement("div");
+        this.marker.classList.add("synthui_meter_marker");
+        this.marker.hidden = true;
+        this.div.append(this.marker);
+
         this.text = document.createElement("p");
-        this.text.classList.add("voice_meter_text");
+        this.text.classList.add("synthui_meter_text");
         this.div.append(this.text);
 
         if (onEdit) {
@@ -187,15 +199,8 @@ export class Meter {
             if (isMobile) {
                 this.div.addEventListener("click", (e) => {
                     e.preventDefault();
-                    const rect = this.div.getBoundingClientRect();
-                    const relativeLeft = rect.left;
-                    const width = rect.width;
-                    const relative = e.clientX - relativeLeft;
-                    const percentage = Math.max(
-                        0,
-                        Math.min(1, relative / width)
-                    );
-                    onEdit(percentage * (max - min) + min, this);
+                    this.lastEdit = undefined;
+                    this.edit(e.clientX, this.div.getBoundingClientRect());
                     this.toggleLock();
                 });
             } else {
@@ -210,19 +215,11 @@ export class Meter {
                         Meter.currentMeter = {
                             m: this,
                             rect,
-                            onEdit,
-                            activeChange: activeChangeCallback,
-                            min,
-                            max
+                            activeChange: activeChangeCallback
                         };
-                        const relativeLeft = rect.left;
-                        const width = rect.width;
-                        const relative = e.clientX - relativeLeft;
-                        const percentage = Math.max(
-                            0,
-                            Math.min(1, relative / width)
-                        );
-                        onEdit(percentage * (max - min) + min, this);
+                        // A new drag always sends its first value
+                        this.lastEdit = undefined;
+                        this.edit(e.clientX, rect);
                         if (!Meter.currentMeter.m.isLocked) {
                             Meter.currentMeter.m.toggleLock();
                         }
@@ -239,18 +236,51 @@ export class Meter {
 
             this.div.classList.add("editable");
         }
-        this.update(def);
+        // The text is set last, as setting it draws the meter
+        if (locale && markerLocalePath) {
+            locale.bindObjectProperty(this, "markerText", markerLocalePath);
+        }
+        if (locale) {
+            locale.bindObjectProperty(this, "meterText", localePath + ".title");
+        } else {
+            this._meterText = rawText;
+        }
+        this.update(def, true);
+    }
+
+    private _markerText = "";
+
+    public set markerText(value: string) {
+        this._markerText = value;
+        this.update(this.currentValue, true);
     }
 
     private _meterText = "";
 
-    public get meterText(): string {
-        return this._meterText;
-    }
-
     public set meterText(value: string) {
         this._meterText = value;
         this.update(this.currentValue, true);
+    }
+
+    /**
+     * Turns a pointer position over the meter into a value and passes it to onEdit
+     */
+    public edit(clientX: number, rect: DOMRect) {
+        if (!this.onEdit) {
+            return;
+        }
+        const percentage = clamp((clientX - rect.left) / rect.width, 0, 1);
+        let value = percentage * (this.max - this.min) + this.min;
+        if (this.step !== undefined) {
+            value = Math.round(value / this.step) * this.step;
+            // We compare against the last sent value, not the shown one, because the synth may still answer earlier steps.
+            // If the song changes the value mid-drag, holding still does not send it again until the pointer reaches another step.
+            if (value === this.lastEdit) {
+                return;
+            }
+            this.lastEdit = value;
+        }
+        this.onEdit(value, this);
     }
 
     public toggleLock() {
@@ -258,7 +288,7 @@ export class Meter {
             // No callback, it can't be locked
             return;
         }
-        this.div.classList.toggle("locked_meter", !this.isLocked);
+        this.div.classList.toggle("locked", !this.isLocked);
         this.isLocked = !this.isLocked;
         this.onLock(this.isLocked);
     }
@@ -266,20 +296,7 @@ export class Meter {
     public show() {
         this.isShown = true;
         if (!this.isVisualValueSet) {
-            const percentage = Math.max(
-                0,
-                Math.min(
-                    (this.currentValue - this.min) / (this.max - this.min),
-                    1
-                )
-            );
-            this.bar.style.width = `${percentage * 100}%`;
-            const v = Math.round(this.currentValue * 100) / 100;
-            const transformed = this.transform
-                ? this.transform(v)
-                : v.toString();
-            this.text.textContent = this._meterText + transformed;
-            this.isVisualValueSet = true;
+            this.draw();
         }
     }
 
@@ -296,17 +313,22 @@ export class Meter {
         }
         this.currentValue = value;
         if (this.isShown) {
-            const percentage = Math.max(
-                0,
-                Math.min((value - this.min) / (this.max - this.min), 1)
-            );
-            this.bar.style.width = `${percentage * 100}%`;
-            const v = Math.round(value * 100) / 100;
-            const transformed = this.transform
-                ? this.transform(v)
-                : v.toString();
-            this.text.textContent = this._meterText + transformed;
-            this.isVisualValueSet = true;
+            this.draw();
+        } else {
+            this.isVisualValueSet = false;
+        }
+    }
+
+    /**
+     * Draws a thin line at the given value and shows it in the text, undefined removes it
+     */
+    public setMarker(value?: number) {
+        if (value === this.markerValue) {
+            return;
+        }
+        this.markerValue = value;
+        if (this.isShown) {
+            this.draw();
         } else {
             this.isVisualValueSet = false;
         }
@@ -314,5 +336,29 @@ export class Meter {
 
     public reset() {
         this.update(this.defaultValue);
+    }
+
+    /**
+     * Draws the current value.
+     */
+    private draw() {
+        const percentage = clamp(
+            (this.currentValue - this.min) / (this.max - this.min),
+            0,
+            1
+        );
+        this.bar.style.width = `${percentage * 100}%`;
+        const v = Math.round(this.currentValue * 100) / 100;
+        const transformed = this.transform ? this.transform(v) : v.toString();
+        let text = this._meterText + transformed;
+        if (this.markerValue === undefined) {
+            this.marker.hidden = true;
+        } else {
+            this.marker.hidden = false;
+            const m = Math.round(this.markerValue * 100) / 100;
+            text += ` (${this._markerText}${this.transform ? this.transform(m) : m})`;
+        }
+        this.text.textContent = text;
+        this.isVisualValueSet = true;
     }
 }

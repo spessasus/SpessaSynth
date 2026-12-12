@@ -87,7 +87,6 @@ export const channelControllerLocale = {
     },
 
     groupSelector: {
-        description: "选择要操作的 MIDI 控制器组",
         effects: "效果",
         volumeEnvelope: "音量包络",
         filter: "滤波器",

@@ -7,7 +7,7 @@
     background: var(--top-color);
     border-radius: 0 0 var(--top-part-border-radius)
         var(--top-part-border-radius);
-    padding: 0.35rem 1.25rem 0.5rem;
+    padding: 0.2rem 1.25rem 0.3rem;
     /* Equal side columns keep the title centered, not like before */
     display: grid;
     grid-template-columns:

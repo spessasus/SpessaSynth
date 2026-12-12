@@ -1,5 +1,6 @@
 import { calculateRGB, RGBAOpacity } from "../../utils/calculate_rgb.js";
 import { renderFullFrame } from "./render.js";
+import { updateParticles } from "./update_particles.ts";
 import { computeNotePositions } from "./compute_note_positions.js";
 import {
     calculateGridDimensions,
@@ -9,6 +10,7 @@ import {
 } from "./render_waveforms.js";
 import {
     BasicMIDI,
+    type EffectChangeEvent,
     MIDI_DRUM_CHANNEL,
     type MIDIMessage,
     MIDIMessageTypes,
@@ -22,6 +24,15 @@ import { BaseKeyboard } from "../../canvas_keyboard/base/base_keyboard.ts";
 import { OCTAVE } from "../../canvas_keyboard/base/key_style.ts";
 import { ProgramTracker } from "./program_tracker.ts";
 import { WaveformTrigger } from "./waveform_trigger.ts";
+import { clamp } from "../../utils/other.ts";
+import {
+    createXGRouting,
+    getXGInsertionLabels,
+    updateXGRouting
+} from "./xg_insertion_labels.ts";
+import { gsInsertionEffectData } from "../../effects/gs_effect_params.ts";
+import { NoteParticles } from "./note_particles.ts";
+import { themeList } from "../../themes/theme_list.ts";
 
 /**
  * BaseRenderer.js
@@ -49,6 +60,12 @@ export interface RendererSnapshot {
     showPresetNames: boolean;
     drawActiveNotes: boolean;
     showVisualPitch: boolean;
+    renderParticles: boolean;
+    particleAmount: number;
+    particleHeight: number;
+    particleSize: number;
+    particleBrightness: number;
+    particleWidth: number;
     renderDotDisplay: boolean;
     renderOnlyUsed: boolean;
     stabilizeWaveforms: boolean;
@@ -120,10 +137,6 @@ interface RendererPart {
     render: boolean;
 }
 
-function clamp(value: number, min: number, max: number) {
-    return Math.max(min, Math.min(max, value));
-}
-
 export interface RenderBounds {
     x: number;
     y: number;
@@ -176,6 +189,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
     public renderNotes = true;
     public drawActiveNotes = true;
     public showVisualPitch = true;
+    public renderParticles = false;
     public renderDotDisplay = true;
     public renderOnlyUsed = false;
     public showFps = true;
@@ -199,6 +213,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
      * The renderer's attached keyboard.
      */
     public readonly keyboard: K;
+    public readonly noteParticles;
     public readonly canvas: HTMLCanvasElement | OffscreenCanvas;
     /**
      * Forces a single frame to be rendered
@@ -251,10 +266,13 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
     protected readonly voicesPlaying = new Array<boolean>(16).fill(false);
     protected readonly colors = new Array<RendererColor>();
     protected readonly renderFullFrame = renderFullFrame.bind(this);
+    protected readonly updateParticles = updateParticles.bind(this);
     protected readonly computeNotePositions = computeNotePositions.bind(this);
     protected readonly renderWaveforms = renderWaveforms.bind(this);
     protected readonly renderSingleWaveform = renderSingleWaveform.bind(this);
     protected readonly programTracker = new ProgramTracker();
+    // Every block starts with its defaults, like a fresh synthesizer
+    protected readonly xgRouting = createXGRouting();
     protected readonly dotMatrix;
 
     protected colorRenderWidth = -1;
@@ -330,6 +348,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         this.keyboard = keyboard;
 
         this.dotMatrix = new DotMatrixDisplay(ctx, canvasFactory);
+        this.noteParticles = new NoteParticles(canvasFactory);
 
         // Note colors
         this.computeColors(channelColors);
@@ -511,6 +530,12 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
             showPresetNames: this.showPresetNames,
             drawActiveNotes: this.drawActiveNotes,
             showVisualPitch: this.showVisualPitch,
+            renderParticles: this.renderParticles,
+            particleAmount: this.noteParticles.amount,
+            particleHeight: this.noteParticles.height,
+            particleSize: this.noteParticles.size,
+            particleBrightness: this.noteParticles.brightness,
+            particleWidth: this.noteParticles.width,
             renderDotDisplay: this.renderDotDisplay,
             renderOnlyUsed: this.renderOnlyUsed,
             stabilizeWaveforms: this.stabilizeWaveforms,
@@ -542,6 +567,12 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         this.showPresetNames = snapshot.showPresetNames;
         this.drawActiveNotes = snapshot.drawActiveNotes;
         this.showVisualPitch = snapshot.showVisualPitch;
+        this.renderParticles = snapshot.renderParticles;
+        this.noteParticles.amount = snapshot.particleAmount;
+        this.noteParticles.height = snapshot.particleHeight;
+        this.noteParticles.size = snapshot.particleSize;
+        this.noteParticles.brightness = snapshot.particleBrightness;
+        this.noteParticles.width = snapshot.particleWidth;
         this.renderDotDisplay = snapshot.renderDotDisplay;
         this.renderOnlyUsed = snapshot.renderOnlyUsed;
         this.stabilizeWaveforms = snapshot.stabilizeWaveforms;
@@ -565,6 +596,30 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         }
         Object.assign(this.texts, snapshot.texts);
         this.workerMode = snapshot.workerMode;
+    }
+
+    /**
+     * Updates the GS insertion name and the XG insertion labels from an effect change.
+     * @param e the effect change event.
+     */
+    protected effectChange(e: EffectChangeEvent) {
+        if (e.effect === "gsInsertion") {
+            if (e.parameter === "type") {
+                this.texts.efxName =
+                    gsInsertionEffectData.find((fx) => fx.type === e.value)
+                        ?.name ?? "Thru";
+            }
+            return;
+        }
+        if (!updateXGRouting(this.xgRouting, e)) {
+            return;
+        }
+        const labels = getXGInsertionLabels(this.xgRouting);
+        for (const [channel, label] of labels.entries()) {
+            if (channel < this.parts.length) {
+                this.parts[channel].xgInsertion = label;
+            }
+        }
     }
 
     protected normalizeRange(range: { min: number; max: number }) {
@@ -638,6 +693,9 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
             "#000"
         );
         this.canvasBackgroundEnd = readValue("--canvas-background-end", "#000");
+        // Adding the light only works on a dark background
+        this.noteParticles.additive =
+            themeList[theme as keyof typeof themeList]?.type !== "light";
         this.canvasOverlayColor = readValue(
             "--background-image-overlay",
             "rgba(0, 0, 0, 0.8)"
@@ -709,6 +767,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
 
     protected computeColors(colors: string[]) {
         this.colors.length = 0;
+        this.noteParticles.setColors(colors);
         this.colorRenderWidth = this.width;
         this.colorRenderHeight = this.height;
         for (

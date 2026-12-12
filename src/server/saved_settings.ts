@@ -47,6 +47,12 @@ export interface SavedSettings {
         waveMultiplier: number;
         showPresetNames: boolean;
         showVisualPitch: boolean;
+        renderParticles: boolean;
+        particleAmount: number;
+        particleHeight: number;
+        particleSize: number;
+        particleBrightness: number;
+        particleWidth: number;
         renderDotDisplay: boolean;
         sampleSize: number;
         waveformThickness: number;
@@ -107,6 +113,12 @@ export const DEFAULT_SAVED_SETTINGS: SavedSettings = {
         dynamicGain: false,
         showPresetNames: true,
         showVisualPitch: true,
+        renderParticles: false,
+        particleAmount: 1,
+        particleHeight: 1,
+        particleSize: 1,
+        particleBrightness: 1,
+        particleWidth: 1,
         renderDotDisplay: true,
         exponentialGain: true,
         renderOnlyUsed: false

@@ -102,6 +102,39 @@ export async function _loadSettings(this: SpessaSynthSettings): Promise<void> {
     renderer.showVisualPitch = visualPitch;
     rendererControls.showVisualPitch.checked = visualPitch;
 
+    // Render note particles
+    const particles = rendererValues.renderParticles;
+    renderer.renderParticles = particles;
+    rendererControls.renderParticles.checked = particles;
+    if (particles) {
+        Ut.show(rendererControls.particleSettings);
+    } else {
+        Ut.hide(rendererControls.particleSettings);
+    }
+
+    // Particle amount, height, size, width and brightness.
+    // The slider handlers are not attached yet, so the values are set directly
+    const noteParticles = renderer.noteParticles;
+    noteParticles.amount = rendererValues.particleAmount;
+    noteParticles.height = rendererValues.particleHeight;
+    noteParticles.size = rendererValues.particleSize;
+    noteParticles.width = rendererValues.particleWidth;
+    noteParticles.brightness = rendererValues.particleBrightness;
+    const particleSliders = [
+        [rendererControls.particleAmount, noteParticles.amount],
+        [rendererControls.particleHeight, noteParticles.height],
+        [rendererControls.particleSize, noteParticles.size],
+        [rendererControls.particleWidth, noteParticles.width],
+        [rendererControls.particleBrightness, noteParticles.brightness]
+    ] as const;
+    for (const [slider, value] of particleSliders) {
+        const percent = Math.round(value * 100);
+        slider.value = percent.toString();
+        // Only updates the slider look, the handlers are attached later
+        slider.dispatchEvent(new CustomEvent("input"));
+        getSpan(slider).textContent = `${percent}%`;
+    }
+
     // Render dot display
     const dotDisplay = rendererValues.renderDotDisplay;
     renderer.renderDotDisplay = dotDisplay;

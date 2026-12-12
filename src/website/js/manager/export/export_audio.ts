@@ -93,22 +93,20 @@ async function encodeAudio(
 
     // The encoders don't write tags, so copy the encoded packets into a new file with them
     // Use media bunny library to put the tags in
-    const { metadata, loop } = wavOptions;
+    const { metadata, loopStart, loopEnd } = wavOptions;
     const tags: MetadataTags = { ...metadata };
-    if (format === "ogg" && loop) {
+    if (
+        format === "ogg" &&
+        loopStart !== undefined &&
+        loopEnd !== undefined &&
+        loopEnd > loopStart
+    ) {
         // De facto standard loop comments
         // (RPG Maker, vgmstream...), in samples
-        const loopStart = Math.max(
-            0,
-            Math.floor(loop.start * buffer.sampleRate)
-        );
-        const loopEnd = Math.floor(loop.end * buffer.sampleRate);
-        if (loopEnd > loopStart) {
-            tags.raw = {
-                LOOPSTART: loopStart.toString(),
-                LOOPLENGTH: (loopEnd - loopStart).toString()
-            };
-        }
+        tags.raw = {
+            LOOPSTART: loopStart.toString(),
+            LOOPLENGTH: (loopEnd - loopStart).toString()
+        };
     }
     const output = new Output({
         format:
@@ -420,9 +418,15 @@ export async function renderAndExportAudioData(
 
         const startOffset =
             parsedMid.midiTicksToSeconds(parsedMid.firstNoteOn) / playbackRate;
-        const loopStart = loopStartAbsolute - startOffset;
-        const loopEnd = loopEndAbsolute - startOffset;
-        const loop = { start: loopStart, end: loopEnd };
+        // In sample points
+        const { sampleRate: outputRate } = renderedData.output;
+        const loopStart = Math.max(
+            0,
+            Math.round((loopStartAbsolute - startOffset) * outputRate)
+        );
+        const loopEnd = Math.round(
+            (loopEndAbsolute - startOffset) * outputRate
+        );
         console.info(
             `%cWriting loop points: start %c${loopStart}%c, end:%c${loopEnd}`,
             consoleColors.info,
@@ -437,7 +441,8 @@ export async function renderAndExportAudioData(
             {
                 normalizeAudio,
                 metadata: meta,
-                loop
+                loopStart,
+                loopEnd
             },
             (progress) => showProgress(progress, convertMessage, false)
         );

@@ -61,7 +61,6 @@ export const synthesizerControllerLocale = {
     },
 
     tabs: {
-        description: "Вкладки: выберите параметр для настройки",
         channels: "MIDI-каналы",
         gsReverb: "Реверберация GS",
         gsChorus: "Хор GS",

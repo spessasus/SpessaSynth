@@ -1,10 +1,8 @@
 import { MIDIControllers } from "spessasynth_core";
 import type { Synthesizer } from "../../utils/synthesizer.ts";
-import {
-    BaseKeyboard,
-    clamp,
-    KEY_TRANSITION_SECONDS
-} from "../base/base_keyboard.ts";
+import { BaseKeyboard, KEY_TRANSITION_SECONDS } from "../base/base_keyboard.ts";
+import { clamp } from "../../utils/other.ts";
+import { getKeyShift } from "../../utils/key_shift.ts";
 import type { RenderBounds } from "../../renderer/base/renderer.ts";
 import { isSharpMIDINote } from "../base/key_style.ts";
 import type { KeyboardThemeID } from "../base/keyboard_themes.ts";
@@ -28,6 +26,9 @@ function easeOut(progress: number) {
  */
 export class LiveKeyboard extends BaseKeyboard {
     public channel = 0;
+    /**
+     * One listener only, the user drum set panel sets it to pick the pressed key.
+     */
     public onNotePressed?: (midiNote: number, velocity: number) => unknown;
     public forceRenderOneFrame = false;
     protected readonly synth: Synthesizer;
@@ -69,7 +70,7 @@ export class LiveKeyboard extends BaseKeyboard {
             canvas.setPointerCapture(event.pointerId);
             this.pointerNotes.set(event.pointerId, {
                 note: hit.note,
-                rawNote: hit.note - this.getKeyOffset(this.channel)
+                rawNote: hit.note - getKeyShift(this.synth, this.channel)
             });
             this.sendNoteOn(hit.note, hit.velocity);
         });
@@ -85,7 +86,7 @@ export class LiveKeyboard extends BaseKeyboard {
             this.sendNoteOff(previous.rawNote);
             this.pointerNotes.set(event.pointerId, {
                 note: hit.note,
-                rawNote: hit.note - this.getKeyOffset(this.channel)
+                rawNote: hit.note - getKeyShift(this.synth, this.channel)
             });
             this.sendNoteOn(hit.note, hit.velocity);
         });
@@ -105,7 +106,8 @@ export class LiveKeyboard extends BaseKeyboard {
             "noteOn",
             "canvas-keyboard-note-on",
             (event) => {
-                const note = event.midiNote + this.getKeyOffset(event.channel);
+                const note =
+                    event.midiNote + getKeyShift(this.synth, event.channel);
                 const key = this.noteKey(event.channel, event.midiNote);
                 const notes = this.noteDisplayKeys.get(key) ?? [];
                 notes.push(note);
@@ -121,7 +123,7 @@ export class LiveKeyboard extends BaseKeyboard {
                 const notes = this.noteDisplayKeys.get(key);
                 const displayNote =
                     notes?.pop() ??
-                    event.midiNote + this.getKeyOffset(event.channel);
+                    event.midiNote + getKeyShift(this.synth, event.channel);
                 if (notes?.length === 0) {
                     this.noteDisplayKeys.delete(key);
                 }
@@ -351,7 +353,7 @@ export class LiveKeyboard extends BaseKeyboard {
     }
 
     private sendNoteOn(displayNote: number, velocity: number) {
-        const rawNote = displayNote - this.getKeyOffset(this.channel);
+        const rawNote = displayNote - getKeyShift(this.synth, this.channel);
         if (rawNote < 0 || rawNote > 127) {
             return;
         }
@@ -363,18 +365,6 @@ export class LiveKeyboard extends BaseKeyboard {
         if (rawNote >= 0 && rawNote <= 127) {
             this.synth.noteOff(this.channel, rawNote);
         }
-    }
-
-    private getKeyOffset(channel: number) {
-        const ch = this.synth.midiChannels[channel];
-        return (
-            (ch.patch.isDrum
-                ? 0
-                : this.synth.midiParameters.keyShift +
-                  this.synth.systemParameters.keyShift) +
-            ch.midiParameters.keyShift +
-            ch.systemParameters.keyShift
-        );
     }
 
     private noteKey(channel: number, note: number) {

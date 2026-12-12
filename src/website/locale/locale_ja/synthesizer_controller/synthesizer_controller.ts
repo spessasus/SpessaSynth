@@ -65,7 +65,6 @@ export const synthesizerControllerLocale = {
     },
 
     tabs: {
-        description: "タブ: 設定する項目を選択します",
         channels: "MIDIチャンネル",
         gsReverb: "GS リバーブ設定",
         gsChorus: "GS コーラス設定",

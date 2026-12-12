@@ -159,6 +159,36 @@ export function _createRendererHandler(this: SpessaSynthSettings) {
         this.saveSettings();
     });
 
+    // Render note particles, the particle sliders are only shown when enabled
+    rendererControls.renderParticles.addEventListener("click", () => {
+        this.renderer.renderParticles = !this.renderer.renderParticles;
+        if (this.renderer.renderParticles) {
+            Ut.show(rendererControls.particleSettings);
+        } else {
+            Ut.hide(rendererControls.particleSettings);
+        }
+        this.saveSettings();
+    });
+
+    // Particle amount, height, size, width and brightness
+    const particleSliders = [
+        [rendererControls.particleAmount, "amount"],
+        [rendererControls.particleHeight, "height"],
+        [rendererControls.particleSize, "size"],
+        [rendererControls.particleWidth, "width"],
+        [rendererControls.particleBrightness, "brightness"]
+    ] as const;
+    for (const [slider, property] of particleSliders) {
+        slider.addEventListener("input", () => {
+            this.renderer.noteParticles[property] =
+                Number.parseInt(slider.value) / 100;
+            getSpan(slider).textContent = `${slider.value}%`;
+        });
+        slider.addEventListener("change", () => {
+            this.saveSettings();
+        });
+    }
+
     // Render dot matrix
     rendererControls.renderDotDisplay.addEventListener("click", () => {
         this.renderer.renderDotDisplay = !this.renderer.renderDotDisplay;

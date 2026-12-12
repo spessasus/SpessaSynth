@@ -210,6 +210,12 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
             () => this.programTracker.addChannelTracker()
         );
 
+        this.synth.eventHandler.addEvent(
+            "effectChange",
+            "renderer-effect-change",
+            (e) => this.effectChange(e)
+        );
+
         // Set up synth display event
         synth.eventHandler.addEvent(
             "displayMessage",
@@ -281,14 +287,6 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
         this.notesFall = value;
     }
 
-    public get efxText() {
-        return this.texts.efxName;
-    }
-
-    public set efxText(value: string) {
-        this.texts.efxName = value;
-    }
-
     protected _analyserFftSize = CHANNEL_ANALYSER_FFT;
 
     public get analyserFftSize() {
@@ -335,12 +333,6 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
 
     protected get highPerformanceMode() {
         return this.synth.systemParameters.blackMIDIMode;
-    }
-
-    public setXGInsertion(channel: number, text: string) {
-        if (channel < this.parts.length) {
-            this.parts[channel].xgInsertion = text;
-        }
     }
 
     // Live_renderer.ts
@@ -459,15 +451,20 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
                 if (!channel) {
                     continue;
                 }
-                const transpose =
-                    channel.midiParameters.fineTune / 100 +
-                    channel.midiParameters.keyShift +
+                const system =
                     channel.systemParameters.fineTune / 100 +
                     channel.systemParameters.keyShift;
+                // Drum channels ignore the MIDI shift, like the keyboard
+                const transpose = channel.patch.isDrum
+                    ? system
+                    : system +
+                      channel.midiParameters.fineTune / 100 +
+                      channel.midiParameters.keyShift;
                 if (this.parts[ch].transpose !== transpose) {
                     this.parts[ch].transpose = transpose;
                     this.forceRenderOneFrame = true;
-                } else if (this.parts[ch].isDrum !== channel.patch.isDrum) {
+                }
+                if (this.parts[ch].isDrum !== channel.patch.isDrum) {
                     this.parts[ch].isDrum = channel.patch.isDrum;
                     this.forceRenderOneFrame = true;
                 }
@@ -479,7 +476,9 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
             this.synth.voiceCount === 0 &&
             !this.forceRenderOneFrame &&
             !this.rangeTransition &&
-            !this.keyboard.forceRenderOneFrame;
+            !this.keyboard.forceRenderOneFrame &&
+            // Let the last particles burn out
+            !(this.renderParticles && this.noteParticles.active);
         let forceStraight = false;
         if (!this.renderBool || nothingToDo) {
             if (this.hasRenderedNoVoices) {

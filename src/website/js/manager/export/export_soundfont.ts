@@ -6,6 +6,7 @@ import {
 import type { Manager } from "../manager.ts";
 import { WorkerSynthesizer } from "spessasynth_lib";
 import {
+    AudioFiles,
     type BasicMIDI,
     type BasicSoundBank,
     SoundBankLoader
@@ -40,23 +41,30 @@ export async function writeSF2(
         sf.trim(mid.getUsedProgramsAndKeys(sf));
     }
 
-    await applySampleAction(
-        sf,
-        options.compressionAction,
-        options.compressionQuality,
-        options.progressFunction
-    );
+    // Only compressing changes the samples, writeSF2 decodes them itself
+    const compress = options.compressionAction === "compress";
+    if (compress)
+        await applySampleAction(
+            sf,
+            "compress",
+            options.compressionQuality,
+            options.progressFunction
+        );
 
-    const b = sf.writeSF2({
+    // SF3 keeps compressed samples as they are, SF2 decodes every sample to 16-bit
+    const isSF3 =
+        compress ||
+        (options.compressionAction === "keep" &&
+            sf.samples.some((s) => AudioFiles.isCompressed(s.getRawData())));
+    const writeOptions = {
         ...options,
         progressFunction: options.progressFunction
-    });
+    };
+    const b = isSF3 ? sf.writeSF3(writeOptions) : sf.writeSF2(writeOptions);
     return {
         binary: b,
         sf,
-        fileName:
-            sf.soundBankInfo.name +
-            (sf.soundBankInfo.version.major === 3 ? ".sf3" : ".sf2")
+        fileName: sf.soundBankInfo.name + (isSF3 ? ".sf3" : ".sf2")
     };
 }
 

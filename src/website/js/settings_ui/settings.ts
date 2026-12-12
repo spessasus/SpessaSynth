@@ -17,6 +17,7 @@ import {
     _createMidiOutputHandler,
     _createMidiSettingsHandler
 } from "./handlers/midi_handler.js";
+import type { LibMIDIOutput } from "./handlers/midi_handler.ts";
 import { _createKeyboardHandler } from "./handlers/keyboard_handler.js";
 import { localeList } from "../../locale/locale_list.js";
 import { keybinds } from "../utils/keybinds.js";
@@ -51,6 +52,13 @@ const niceDelayLookupTable = {
 
 export class SpessaSynthSettings {
     public readonly htmlControls;
+    /**
+     * The MIDI outputs the sequencer plays to: the primary one and the extra ports.
+     */
+    protected readonly midiOutputPorts: {
+        primary?: LibMIDIOutput;
+        extra: (LibMIDIOutput | undefined)[];
+    } = { extra: [] };
     protected readonly delay: DelayNode;
     protected readonly renderer;
     protected readonly synth: Synthesizer;
@@ -378,6 +386,29 @@ export class SpessaSynthSettings {
                 )!,
                 showVisualPitch: document.querySelector<HTMLInputElement>(
                     "#visual_pitch_toggler"
+                )!,
+                renderParticles:
+                    document.querySelector<HTMLInputElement>(
+                        "#particles_toggler"
+                    )!,
+                particleSettings:
+                    document.querySelector<HTMLDivElement>(
+                        "#particle_settings"
+                    )!,
+                particleAmount: document.querySelector<HTMLInputElement>(
+                    "#particle_amount_slider"
+                )!,
+                particleHeight: document.querySelector<HTMLInputElement>(
+                    "#particle_height_slider"
+                )!,
+                particleSize: document.querySelector<HTMLInputElement>(
+                    "#particle_size_slider"
+                )!,
+                particleWidth: document.querySelector<HTMLInputElement>(
+                    "#particle_width_slider"
+                )!,
+                particleBrightness: document.querySelector<HTMLInputElement>(
+                    "#particle_brightness_slider"
                 )!,
                 renderDotDisplay: document.querySelector<HTMLInputElement>(
                     "#dot_display_toggler"

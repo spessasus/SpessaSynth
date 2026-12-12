@@ -10,7 +10,8 @@ export const synthesizerControllerLocale = {
     // Meters
     mainVoiceMeter: {
         title: "Dźwięki: ",
-        description: "Całkowita ilość aktualnie odtwarzanych dźwięków"
+        description: "Całkowita ilość aktualnie odtwarzanych dźwięków",
+        peak: "Maks: "
     },
 
     mainVolumeMeter: {
@@ -57,7 +58,6 @@ export const synthesizerControllerLocale = {
     },
 
     tabs: {
-        description: "Karty: Wybierz, co chcesz skonfigurować",
         channels: "Kanały MIDI",
         gsReverb: "Pogłos GS",
         gsChorus: "Chór GS",

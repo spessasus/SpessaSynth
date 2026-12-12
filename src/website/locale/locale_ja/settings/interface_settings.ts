@@ -33,11 +33,6 @@ export const interfaceSettings = {
         description: "こんな感じです！"
     },
 
-    useFirefox: {
-        firefox: "Firefoxを使用することを強くお勧めします",
-        recommended: "Firefoxは最高のパフォーマンスのために強く推奨されます。"
-    },
-
     showControls: {
         title: "コントロールを表示",
         description: "再生コントロールボタンを表示"

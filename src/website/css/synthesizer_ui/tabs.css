@@ -1,0 +1,134 @@
+.synthui_tab_strip {
+    display: flex;
+    align-items: stretch;
+    margin: 0 var(--synthui-margin);
+}
+
+.synthui_tab_list {
+    display: flex;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+.synthui_tab_button {
+    flex: none;
+    background: none;
+    border: var(--tab-line);
+    border-left: none;
+    border-radius: var(--synthui-border-radius) var(--synthui-border-radius) 0 0;
+    padding: 0 1.1em;
+    color: var(--synthui-button-color);
+    font-size: 1em;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0.75;
+}
+
+.synthui_tab_button:first-child {
+    border-left: var(--tab-line);
+}
+
+.synthui_tab_button:not(.active):hover {
+    opacity: 1;
+    color: var(--synthui-button-hover-color);
+    background: var(--synthui-button-hover-background);
+}
+
+.synthui_tab_button.active {
+    opacity: 1;
+    border-bottom-color: transparent;
+    box-shadow: inset 0 3px var(--border-color);
+    color: var(--synthui-button-enabled-color);
+    text-shadow: var(--synthui-button-enabled-text-shadow);
+}
+
+.synthui_tab_strip_fill {
+    flex: 1;
+    border-bottom: var(--tab-line);
+}
+
+.synthui_master_controls {
+    --voice-meter-height: 2.2em;
+    display: flex;
+    flex: 0 0 auto;
+    border-bottom: var(--tab-line);
+    padding-bottom: var(--synthui-margin);
+}
+
+.synthui_master_controls > * {
+    margin-top: 0;
+}
+
+.synthui_master_controls .synthui_control {
+    flex: none;
+    width: 11em;
+}
+
+.synthui_master_controls .synthui_button_group {
+    flex: 0 0 auto;
+}
+
+.synthui_tab_content {
+    border: var(--tab-line);
+    border-top: none;
+    border-radius: 0 0 var(--synthui-border-radius) var(--synthui-border-radius);
+    margin: 0 var(--synthui-margin);
+    padding: 0 var(--synthui-margin);
+}
+
+.synthui_tab_button:focus-visible,
+.synthui_group_button:focus-visible {
+    outline: 2px solid var(--border-color);
+    outline-offset: -2px;
+}
+
+.synthui_dropdown.compact_tabs .synthui_tab_strip {
+    flex-wrap: wrap;
+    gap: var(--synthui-margin);
+    margin-bottom: 0.4em;
+}
+
+.synthui_dropdown.compact_tabs .synthui_tab_list {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: var(--synthui-margin);
+    overflow: visible;
+}
+
+.synthui_dropdown.compact_tabs .synthui_tab_button {
+    flex: 1 0 auto;
+    padding: 0.45em 0.7em;
+    border: var(--tab-line);
+    border-radius: var(--synthui-border-radius);
+}
+
+.synthui_dropdown.compact_tabs .synthui_tab_button.active {
+    border: 1px solid var(--border-color);
+    background: var(--synthui-button-enabled-background);
+}
+
+.synthui_dropdown.compact_tabs .synthui_tab_strip_fill {
+    display: none;
+}
+
+.synthui_dropdown.compact_tabs .synthui_master_controls {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    border: none;
+}
+
+.synthui_dropdown.compact_tabs .synthui_master_controls .synthui_control {
+    width: auto;
+}
+
+.synthui_dropdown.compact_tabs .synthui_master_controls .synthui_control,
+.synthui_dropdown.compact_tabs .synthui_master_controls .synthui_button,
+.synthui_dropdown.compact_tabs .synthui_master_controls .synthui_button_group {
+    flex: 1 0 auto;
+}
+
+.synthui_dropdown.compact_tabs .synthui_tab_content {
+    border-top: var(--tab-line);
+    border-radius: var(--synthui-border-radius);
+}

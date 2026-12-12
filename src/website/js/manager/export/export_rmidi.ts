@@ -37,10 +37,20 @@ async function writeRMIDI(
     const snapshot = await this.synth.getSnapshot();
     const mid = await this.seq.getMIDI();
     mid.applySnapshot(snapshot);
-    const sfBin =
-        opts.format === "sfe"
-            ? await writeSFe.call(this, { ...opts, rf64: false }, mid)
-            : await writeSF2.call(this, mid, opts);
+    let sfBin;
+    try {
+        sfBin =
+            opts.format === "sfe"
+                ? await writeSFe.call(this, { ...opts, rf64: false }, mid)
+                : await writeSF2.call(this, mid, opts);
+    } catch (error) {
+        // The core message tells to enable RF64, which an RMIDI file can't use
+        if (!(error as Error).message.includes("4 GB")) throw error;
+        throw new Error(
+            "The sound bank is over 4 GB, which an RMIDI file can't store. Export it as a separate SFe file instead.",
+            { cause: error }
+        );
+    }
     if (!sfBin.sf) {
         throw new Error("Unexpected error.");
     }

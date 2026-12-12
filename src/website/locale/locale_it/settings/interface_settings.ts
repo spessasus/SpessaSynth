@@ -33,11 +33,6 @@ export const interfaceSettings = {
         description: "Proprio come questo!"
     },
 
-    useFirefox: {
-        firefox: "Browser Web Firefox",
-        recommended: "è altamente consigliato per prestazioni ottimali."
-    },
-
     showControls: {
         title: "Mostra controlli",
         description: "Mostra i pulsanti di controllo del trasporto"

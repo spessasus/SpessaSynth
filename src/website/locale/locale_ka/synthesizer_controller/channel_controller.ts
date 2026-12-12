@@ -125,7 +125,6 @@ export const channelControllerLocale = {
     },
 
     groupSelector: {
-        description: "აირჩიეთ MIDI კონტროლერების ჯგუფი სამართავად",
         effects: "ეფექტები",
         volumeEnvelope: "ხმის გარსი",
         filter: "ფილტრი",

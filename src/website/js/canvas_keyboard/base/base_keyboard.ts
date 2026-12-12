@@ -4,6 +4,7 @@ import {
     KEYBOARD_GLOW_PX
 } from "./key_style.ts";
 import { type KeyboardThemeID, keyboardThemes } from "./keyboard_themes.ts";
+import { clamp } from "../../utils/other.ts";
 import type {
     RenderBounds,
     RendererCanvasFactory
@@ -70,10 +71,6 @@ const KEY_PRESS_RAISE_RATIO = 0.16;
 const KEY_PRESS_TAPER_RATIO = 0.12;
 // Overall strength multiplier for the pressed key deformation effect
 const KEY_PRESS_STRENGTH = 0.65;
-
-export function clamp(value: number, min: number, max: number) {
-    return Math.max(min, Math.min(max, value));
-}
 
 /**
  * Keyboard rendering engine in the canvas, replacing the old HTML keyboard.
@@ -185,6 +182,16 @@ export class BaseKeyboard {
     public set glowIntensity(intensity: number) {
         this.options.glowIntensity = intensity;
         this.drawAt(this.currentTime);
+    }
+
+    /**
+     * The pressed keys of each MIDI note, including the released ones still animating.
+     */
+    public get pressed() {
+        return this.pressedKeys as ReadonlyMap<
+            number,
+            readonly Readonly<PressedKey>[]
+        >;
     }
 
     /**
@@ -314,6 +321,8 @@ export class BaseKeyboard {
         this.bounds = bounds;
         const { width, height } = bounds;
         if (!this.shown || width <= 0 || height <= 0) {
+            // The released keys still need removing, the particles go over the pressed keys every frame
+            this.pruneReleasedKeys(time);
             return;
         }
 
