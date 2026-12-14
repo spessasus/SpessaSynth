@@ -2,7 +2,7 @@ module github.com/spessasus/SpessaSynth/src/executable
 
 go 1.27
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 tool (
 	github.com/tc-hib/go-winres
