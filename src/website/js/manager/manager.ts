@@ -29,7 +29,7 @@ import { prepareExtraBankUpload } from "./extra_bank_handling.js";
 
 import { EXTRA_BANK_ID, SOUND_BANK_ID } from "./bank_id.ts";
 import type { Synthesizer } from "../utils/synthesizer.ts";
-import { writeDLS } from "./export/export_dls.ts";
+import { writeSF2 } from "./export/export_soundfont.ts";
 import { URLParamUtils } from "../utils/url_params.ts";
 import { decodeDefaultImpulseResponse } from "../reverb/compressed_reverb_decoder.ts";
 import { LiveRenderer } from "../renderer/live/live_renderer.ts"; // This enables transitions on the body because if we enable them during loading time, it flash-bangs us with white
@@ -210,9 +210,14 @@ export class Manager {
     }
 
     public async downloadDesfont() {
-        const sf = await writeDLS.call(this, {
+        // No MIDI is passed, the conversion also has to work when none is loaded
+        const sf = await writeSF2.call(this, undefined, {
             trim: false,
             bankID: "main",
+            compressionAction: "keep",
+            compressionQuality: 0.5,
+            writeDefaultModulators: true,
+            writeExtendedLimits: true,
             writeEmbeddedSoundBank: false,
             sequencerID: 0,
             software: "SpessaSynth"
