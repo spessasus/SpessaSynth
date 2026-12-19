@@ -31,6 +31,7 @@ export function updateParticles(this: BaseRenderer, time: number) {
     const hitLine = this.notesFall ? canvasHeight - hitPosition : hitPosition;
     // And fly away from the keyboard
     const direction = this.notesFall ? -1 : 1;
+    const forceMaxVelocity = this.keyboard.forceMaxVelocity;
     for (const [note, keys] of this.keyboard.pressed) {
         if (note < keyRange.min || note > keyRange.max) {
             continue;
@@ -49,10 +50,12 @@ export function updateParticles(this: BaseRenderer, time: number) {
             const pitchShift = this.showVisualPitch
                 ? part.visualPitchTranspose * keyStep
                 : 0;
-            // The flames follow the pressed key like the keyboard highlight does,
-            // So the fine tune shift of the notes is left out
+            // The pressed key already has the whole key shift,
+            // So we only add fraction
+            const shift = part.transpose + (part.isDrum ? 0 : this.transpose);
             const center =
-                keyStep * (note - keyRange.min + 0.5) +
+                keyStep *
+                    (note - keyRange.min + 0.5 + (shift - Math.trunc(shift))) +
                 this.xOffset +
                 pitchShift;
             particles.emit(
@@ -63,7 +66,7 @@ export function updateParticles(this: BaseRenderer, time: number) {
                 keyStep,
                 canvasHeight,
                 key.channel,
-                key.velocity / 127,
+                forceMaxVelocity ? 1 : key.velocity / 127,
                 justHit
             );
         }
