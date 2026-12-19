@@ -2,7 +2,7 @@ import type { RendererCanvasFactory } from "./renderer.ts";
 import { calculateRGB, RGBAOpacity } from "../../utils/calculate_rgb.ts";
 
 // The particle limit, new particles are dropped when it is reached.
-// The budgets below normally keep the count under it
+// The budgets below normally keep the count under it.
 const MAX_PARTICLES = 4096;
 
 // How many particles may be alive at once before every key emits less
@@ -94,8 +94,17 @@ export class NoteParticles {
      * Multiplier of how far the particles spread sideways.
      */
     public width = 1;
+    /**
+     * If the particle limit and the budgets are ignored, for video export where speed does not matter.
+     * The particle arrays grow as needed.
+     */
+    public uncapped = false;
 
     private count = 0;
+    /**
+     * How many particles the arrays can hold.
+     */
+    private capacity = MAX_PARTICLES;
     /**
      * Seconds since the last frame.
      */
@@ -128,35 +137,35 @@ export class NoteParticles {
     /**
      * X positions of the particles.
      */
-    private readonly x = new Float32Array(MAX_PARTICLES);
+    private x = new Float32Array(MAX_PARTICLES);
     /**
      * Y Positions of the particles.
      */
-    private readonly y = new Float32Array(MAX_PARTICLES);
+    private y = new Float32Array(MAX_PARTICLES);
     /**
      * X Velocity of the particles.
      */
-    private readonly vx = new Float32Array(MAX_PARTICLES);
+    private vx = new Float32Array(MAX_PARTICLES);
     /**
      * Y Velocity of the particles.
      */
-    private readonly vy = new Float32Array(MAX_PARTICLES);
+    private vy = new Float32Array(MAX_PARTICLES);
     /**
      * Remaining time of the particles.
      */
-    private readonly life = new Float32Array(MAX_PARTICLES);
+    private life = new Float32Array(MAX_PARTICLES);
     /**
      * Total life of the particles, in seconds.
      */
-    private readonly maxLife = new Float32Array(MAX_PARTICLES);
+    private maxLife = new Float32Array(MAX_PARTICLES);
     /**
      * Sizes of the particles.
      */
-    private readonly sizes = new Float32Array(MAX_PARTICLES);
+    private sizes = new Float32Array(MAX_PARTICLES);
     /**
      * Sprite (channel color) index of the particles.
      */
-    private readonly channel = new Uint8Array(MAX_PARTICLES);
+    private channel = new Uint8Array(MAX_PARTICLES);
     private readonly sprites = new Array<HTMLCanvasElement | OffscreenCanvas>();
     private readonly canvasFactory;
 
@@ -240,13 +249,15 @@ export class NoteParticles {
         const meanLife = (MIN_LIFE + MAX_LIFE) / 2;
         const expectedCount = this.requestedRate * meanLife;
         const expectedArea = this.requestedArea * meanLife;
-        this.budgetScale = Math.min(
-            1,
-            expectedCount > 0 ? PARTICLE_BUDGET / expectedCount : 1,
-            expectedArea > 0
-                ? (PIXEL_BUDGET * width * height) / expectedArea
-                : 1
-        );
+        this.budgetScale = this.uncapped
+            ? 1
+            : Math.min(
+                  1,
+                  expectedCount > 0 ? PARTICLE_BUDGET / expectedCount : 1,
+                  expectedArea > 0
+                      ? (PIXEL_BUDGET * width * height) / expectedArea
+                      : 1
+              );
         this.requestedRate = 0;
         this.requestedArea = 0;
 
@@ -353,7 +364,10 @@ export class NoteParticles {
         }
         // Hit bursts are left out of the budget, so one attack does not hold back every key.
         // At extreme amounts a big chord can still reach the limit and the last keys lose their burst for that frame
-        for (let n = 0; n < spawn && this.count < MAX_PARTICLES; n++) {
+        if (this.uncapped && this.count + spawn > this.capacity) {
+            this.grow(this.count + spawn);
+        }
+        for (let n = 0; n < spawn && this.count < this.capacity; n++) {
             const i = this.count++;
             const speed =
                 areaLength *
@@ -408,6 +422,32 @@ export class NoteParticles {
             );
         }
         ctx.restore();
+    }
+
+    /**
+     * Makes the particle arrays big enough for the given count.
+     */
+    private grow(needed: number) {
+        let capacity = this.capacity;
+        while (capacity < needed) {
+            capacity *= 2;
+        }
+        const resize = <T extends Float32Array | Uint8Array>(array: T) => {
+            const bigger = new (array.constructor as new (n: number) => T)(
+                capacity
+            );
+            bigger.set(array);
+            return bigger;
+        };
+        this.x = resize(this.x);
+        this.y = resize(this.y);
+        this.vx = resize(this.vx);
+        this.vy = resize(this.vy);
+        this.life = resize(this.life);
+        this.maxLife = resize(this.maxLife);
+        this.sizes = resize(this.sizes);
+        this.channel = resize(this.channel);
+        this.capacity = capacity;
     }
 
     /**

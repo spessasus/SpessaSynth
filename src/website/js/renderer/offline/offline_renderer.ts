@@ -262,6 +262,7 @@ export class OfflineRenderer extends BaseRenderer {
         }));
 
         this.applySnapshot(snapshot.renderer);
+        this.noteParticles.uncapped = true;
         this.showFps = false;
         this.showEngineMode = false;
         // Firefox draws offscreen canvases in software,
