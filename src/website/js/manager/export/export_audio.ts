@@ -248,12 +248,10 @@ export async function renderAndExportAudioData(
         const separatePath = `locale.exportFile.formats.formats.wav.options.separateChannels.saving.`;
         const outputName = `${this.seqUI?.currentSongTitle ?? "unnamed_song"}.${format}`;
         const content: NotificationContent[] = [];
-        const usedChannels = new Set();
-        for (const t of parsedMid.tracks) {
-            for (const c of t.channels) {
-                usedChannels.add(c);
-            }
-        }
+        // The render has 16 outputs, every port's channel n goes to output n
+        const usedChannels = new Set(
+            [...parsedMid.usedParts].map((c) => c % 16)
+        );
         for (let i = 0; i < 16; i++) {
             // Check if all channels are muted
             let muted = true;

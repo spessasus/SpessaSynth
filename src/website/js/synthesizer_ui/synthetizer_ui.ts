@@ -486,16 +486,8 @@ export class SynthesizerUI {
             this.gsInsertion.setUsedChannels(undefined);
             return;
         }
-        const usedChannels = new Set<number>();
-        const mid = this.sequencer.midiData;
-        for (const t of mid.tracks) {
-            const used = t.channels;
-            const port = t.port;
-            const offset = mid.portChannelOffsetMap[port];
-            for (const v of used) {
-                usedChannels.add(v + offset);
-            }
-        }
+        // The parts that get notes, Rx included
+        const usedChannels = new Set(this.sequencer.midiData.usedParts);
         this.channelStrips.setUsedChannels(usedChannels);
         this.gsInsertion.setUsedChannels(usedChannels);
     }

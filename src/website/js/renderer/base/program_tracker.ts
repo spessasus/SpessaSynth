@@ -100,7 +100,7 @@ export class ProgramTracker {
     public updateUsedFromMIDI(midi: BasicMIDI) {
         this.usedChannels.clear();
         this.usedParts.clear();
-        for (const channel of midi.usedChannels) {
+        for (const channel of midi.usedParts) {
             this.usedChannels.add(channel);
             this.usedParts.add(channel % 16);
         }
