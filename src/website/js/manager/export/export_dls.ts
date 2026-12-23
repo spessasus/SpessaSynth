@@ -1,11 +1,14 @@
-import { consoleColors } from "../../utils/console_colors.js";
 import {
     closeNotification,
     showNotification
 } from "../../notification/notification.js";
 import type { Manager } from "../manager.ts";
 import { WorkerSynthesizer } from "spessasynth_lib";
-import { type BasicSoundBank, SoundBankLoader } from "spessasynth_core";
+import {
+    type BasicSoundBank,
+    ConsoleColors,
+    SoundBankLoader
+} from "spessasynth_core";
 import { showOutOfMemoryWarning } from "./utils/show_out_of_memory_warning.ts";
 
 type writeDLSOptions =
@@ -92,7 +95,7 @@ export function _exportDLS(this: Manager) {
                     };
                     const trimmed = getEl("input[trim-toggle='1']").checked;
                     closeNotification(n.id);
-                    console.group("%cExporting DLS...", consoleColors.info);
+                    console.group("%cExporting DLS...", ConsoleColors.info);
                     const exportingMessage = this.localeManager.getLocaleString(
                         `locale.exportFile.formats.formats.dls.exportMessage.message`
                     );

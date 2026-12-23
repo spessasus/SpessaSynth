@@ -5,10 +5,9 @@ import {
 } from "../../notification/notification.js";
 import { audioBufferToWav, type LibWaveWriteOptions } from "spessasynth_lib";
 import { Ut } from "../../utils/other.js";
-import { consoleColors } from "../../utils/console_colors.js";
 
 import { ANIMATION_REFLOW_TIME } from "../../utils/animation_utils.js";
-import { type WaveMetadata } from "spessasynth_core";
+import { ConsoleColors, type WaveMetadata } from "spessasynth_core";
 import JSZip from "jszip";
 import {
     BufferSource,
@@ -367,9 +366,9 @@ export async function renderAndExportAudioData(
                         zipped.file(fileName, audioOut);
                         console.info(
                             `%cAdding file %c${fileName}%c to zip...`,
-                            consoleColors.info,
-                            consoleColors.recognized,
-                            consoleColors.info
+                            ConsoleColors.info,
+                            ConsoleColors.recognized,
+                            ConsoleColors.info
                         );
                     }
                     // Add the full mix to the zip
@@ -427,10 +426,10 @@ export async function renderAndExportAudioData(
         );
         console.info(
             `%cWriting loop points: start %c${loopStart}%c, end:%c${loopEnd}`,
-            consoleColors.info,
-            consoleColors.recognized,
-            consoleColors.info,
-            consoleColors.recognized
+            ConsoleColors.info,
+            ConsoleColors.recognized,
+            ConsoleColors.info,
+            ConsoleColors.recognized
         );
         const encoded = await encodeAudio(
             renderedData.output,

@@ -1,4 +1,3 @@
-import { consoleColors } from "../../utils/console_colors.js";
 import {
     closeNotification,
     showNotification
@@ -8,6 +7,7 @@ import { WorkerSynthesizer } from "spessasynth_lib";
 import {
     type BasicMIDI,
     type BasicSoundBank,
+    ConsoleColors,
     SoundBankLoader
 } from "spessasynth_core";
 import { applySampleAction } from "./utils/apply_sample_action.ts";
@@ -118,7 +118,7 @@ export function exportAndSaveSFe(this: Manager) {
                             )!.value
                         ) / 10;
                     closeNotification(n.id);
-                    console.group("%cExporting SFe...", consoleColors.info);
+                    console.group("%cExporting SFe...", ConsoleColors.info);
                     const exportingMessage = this.localeManager.getLocaleString(
                         `locale.exportFile.formats.formats.sfe.exportMessage.message`
                     );

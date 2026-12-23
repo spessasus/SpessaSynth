@@ -7,7 +7,7 @@ import {
     STABILIZE_WAVEFORMS_FFT_MULTIPLIER,
     TRIGGER_WINDOW_SAMPLE_SIZE
 } from "../base/render_waveforms.ts";
-import { consoleColors } from "../../utils/console_colors.ts";
+import { ConsoleColors } from "spessasynth_core";
 import { type RendererMode, rendererModes } from "../base/renderer_modes.ts";
 import { intensityColors } from "../base/colors.ts";
 import { LiveKeyboard } from "../../canvas_keyboard/live/live_keyboard.ts";
@@ -396,7 +396,7 @@ export class LiveRenderer extends BaseRenderer<LiveKeyboard> {
             this.synth.disconnectChannel(this.channelAnalysers[i], i);
         }
         this.inputNode.disconnect(this.bigAnalyser);
-        console.info("%cAnalysers disconnected!", consoleColors.recognized);
+        console.info("%cAnalysers disconnected!", ConsoleColors.recognized);
     }
 
     public setBackground(image: Blob | undefined) {

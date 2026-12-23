@@ -1,4 +1,4 @@
-import { consoleColors } from "../../utils/console_colors.js";
+import { ConsoleColors } from "spessasynth_core";
 import {
     closeNotification,
     showNotification
@@ -249,7 +249,7 @@ export function _exportRMIDI(this: Manager) {
 
                     console.groupCollapsed(
                         "%cExporting RMIDI...",
-                        consoleColors.info
+                        ConsoleColors.info
                     );
                     const localePath =
                         "locale.exportFile.formats.formats.rmidi.progress.";

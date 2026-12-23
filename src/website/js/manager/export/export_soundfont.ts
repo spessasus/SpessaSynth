@@ -1,4 +1,3 @@
-import { consoleColors } from "../../utils/console_colors.js";
 import {
     closeNotification,
     showNotification
@@ -9,6 +8,7 @@ import {
     AudioFiles,
     type BasicMIDI,
     type BasicSoundBank,
+    ConsoleColors,
     SoundBankLoader
 } from "spessasynth_core";
 import { applySampleAction } from "./utils/apply_sample_action.ts";
@@ -120,7 +120,7 @@ export function exportAndSaveSF2(this: Manager) {
                     closeNotification(n.id);
                     console.group(
                         "%cExporting soundfont...",
-                        consoleColors.info
+                        ConsoleColors.info
                     );
                     const exportingMessage = this.localeManager.getLocaleString(
                         `locale.exportFile.formats.formats.soundfont.exportMessage.message`

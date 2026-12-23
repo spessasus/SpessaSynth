@@ -21,10 +21,6 @@ import {
     showNotification
 } from "../notification/notification.js";
 import { DropFileHandler, type MIDIFile } from "../utils/drop_file_handler.js";
-import {
-    IndexedByteArray,
-    SpessaSynthCoreUtils as util
-} from "spessasynth_core";
 import { prepareExtraBankUpload } from "./extra_bank_handling.js";
 
 import { EXTRA_BANK_ID, SOUND_BANK_ID } from "./bank_id.ts";
@@ -177,11 +173,7 @@ export class Manager {
         }
         const wasPlaying = this.seq?.paused === false;
         this.seq?.pause();
-        const text = sf.slice(8, 12);
-        const header = util.readBinaryStringIndexed(
-            new IndexedByteArray(text),
-            4
-        );
+        const header = new TextDecoder().decode(sf.slice(8, 12));
         const isDLS = header.toLowerCase() === "dls " && !this.isLocalEdition;
         await this.setSF(sf);
         if (isDLS) {

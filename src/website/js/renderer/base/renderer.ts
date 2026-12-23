@@ -10,13 +10,14 @@ import {
 } from "./render_waveforms.js";
 import {
     BasicMIDI,
+    ConsoleColors,
     type EffectChangeEvent,
     MIDI_DRUM_CHANNEL,
     type MIDIMessage,
     MIDIMessageTypes,
     type MIDISystem,
-    type NoteTime,
-    SpessaSynthCoreUtils
+    MIDIUtils,
+    type NoteTime
 } from "spessasynth_core";
 import { type RendererMode, rendererModes } from "./renderer_modes.ts";
 import { DotMatrixDisplay } from "./dot_matrix_display.ts";
@@ -506,7 +507,7 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         });
         console.info(
             `%cFinished loading note times and ready to render the sequence!`,
-            SpessaSynthCoreUtils.ConsoleColors.info
+            ConsoleColors.info
         );
     }
 
@@ -646,13 +647,10 @@ export abstract class BaseRenderer<K extends BaseKeyboard = BaseKeyboard> {
         ) {
             this.texts.timeSignature = `${e.data[0]}/${2 ** e.data[1]}`;
         }
-        if (e.statusByte === MIDIMessageTypes.setTempo && e.data.length >= 3) {
-            // Big endian
-            const ticksPerBeat =
-                (e.data[0] << 16) | (e.data[1] << 8) | e.data[2];
-            if (ticksPerBeat > 0) {
-                this.currentTempo =
-                    (60_000_000 / ticksPerBeat) * this.playbackRate;
+        if (e.statusByte === MIDIMessageTypes.setTempo) {
+            const tempo = MIDIUtils.getTempo(e);
+            if (Number.isFinite(tempo)) {
+                this.currentTempo = tempo * this.playbackRate;
             }
         }
     }
