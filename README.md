@@ -21,9 +21,9 @@ This is a repository for the web application, it used to be a monorepo containin
 <img src="https://github.com/user-attachments/assets/42f5cf2d-0b5b-492d-8929-064d55d8c11f" alt="SpessaSynth promotional image" width="75%">
 </p>
 
-<h3 align='center'>v4.4.0 The XG Update is here!</h3>
-<p align='center'>Featuring full Yamaha XG effects with a new GUI, GS User Drum Sets, video export, a modular theme system,
-and a redesigned settings menu!</p>
+<h3 align='center'>v4.5.0 is here!</h3>
+<p align='center'>Featuring MIDI ports and receive channels like on the hardware, accurate seeking,
+and exports that keep more of your changes!</p>
 
 <h2 align="center"><a href="https://spessasus.github.io/SpessaSynth/">Online Version (no download needed!)</a></h2>
 
@@ -77,7 +77,7 @@ and a redesigned settings menu!</p>
     - Georgian (By TGaming03)
     - Custom locale management system, created specifically for this project
 - **Description of buttons:** Hover over the buttons to see what they do!
-- **`Web MIDI API` support:** Use your physical MIDI devices!
+- **`Web MIDI API` support:** Use your physical MIDI devices, on any MIDI port!
 - [WebMidiLink](https://www.g200kg.com/en/docs/webmidilink/) support
 - **Numerous exporting options:**
     - Render the MIDI file (modified or unmodified) to .wav
