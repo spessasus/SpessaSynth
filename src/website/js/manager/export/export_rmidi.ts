@@ -1,4 +1,4 @@
-import { ConsoleColors } from "spessasynth_core";
+import { ConsoleColors, snapshotToModification } from "spessasynth_core";
 import {
     closeNotification,
     showNotification
@@ -36,7 +36,7 @@ async function writeRMIDI(
     }
     const snapshot = await this.synth.getSnapshot();
     const mid = await this.seq.getMIDI();
-    mid.applySnapshot(snapshot);
+    mid.modify([snapshotToModification(snapshot)]);
     let sfBin;
     try {
         sfBin =

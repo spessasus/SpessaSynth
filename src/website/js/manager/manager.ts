@@ -1,4 +1,5 @@
 import type { LiveKeyboard } from "../canvas_keyboard/live/live_keyboard.ts";
+import { snapshotToModification } from "spessasynth_core";
 import {
     Sequencer,
     WebMIDILinkHandler,
@@ -215,7 +216,7 @@ export class Manager {
     public async exportMidi() {
         const mid = await this.seq!.getMIDI();
         const snapshot = await this.synth!.getSnapshot();
-        mid.applySnapshot(snapshot);
+        mid.modify([snapshotToModification(snapshot)]);
         const written = mid.writeMIDI();
         this.saveBlob(
             new Blob([written], { type: "audio/midi" }),
