@@ -791,7 +791,7 @@ export class UserDrumSetPanel extends SynthUIPanel {
             MIDIUtils.fromAnalyzedMessage({
                 type: "User Drum Setup",
                 drumSet,
-                midiNote,
+                key: midiNote,
                 parameter,
                 value
             } as AnalyzedMessage.UserDrumSetup)

@@ -70,7 +70,7 @@ export class SequencerUI {
     protected lastTimeUpdate = 0;
     protected rawOtherTextEvents: MIDIMessage[] = [];
     protected locale: LocaleManager;
-    protected currentLyrics: MIDIMessage[] = [];
+    protected currentLyrics: readonly MIDIMessage[] = [];
     /**
      * Current lyrics decoded as strings
      */
