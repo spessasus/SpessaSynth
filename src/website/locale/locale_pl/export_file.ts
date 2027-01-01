@@ -28,6 +28,11 @@ export const exportFile = {
                         description:
                             "Przepływność kompresji. Wyższa jest lepsza, ale daje większe pliki."
                     },
+                    bitDepth: {
+                        title: "Głębia bitowa",
+                        description:
+                            "Format próbek w pliku WAV. 16 bitów wystarcza do słuchania. 24 bity i 32 bity zmiennoprzecinkowe są lepsze do dalszej edycji, ale dają większe pliki."
+                    },
                     normalizeVolume: {
                         title: "Normalizuj głośność",
                         description:

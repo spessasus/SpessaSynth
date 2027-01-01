@@ -8,5 +8,6 @@ export const WHATS_NEW: string[] = [
     `Accurate seeking!`,
     `Exports keep more of your changes!`,
     `Pick the port of your MIDI input!`,
+    `24-bit and 32-bit float WAV export!`,
     `Many bug fixes!`
 ] as const;

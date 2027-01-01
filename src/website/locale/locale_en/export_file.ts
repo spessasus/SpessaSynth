@@ -28,6 +28,11 @@ export const exportFile = {
                         description:
                             "Compression bitrate. Higher is better but produces larger files."
                     },
+                    bitDepth: {
+                        title: "Bit depth",
+                        description:
+                            "WAV sample format. 16-bit is fine for listening. 24-bit and 32-bit float are better for further editing, but produce larger files."
+                    },
                     normalizeVolume: {
                         title: "Normalize volume",
                         description:

@@ -7,7 +7,11 @@ import { audioBufferToWav, type LibWaveWriteOptions } from "spessasynth_lib";
 import { Ut } from "../../utils/other.js";
 
 import { ANIMATION_REFLOW_TIME } from "../../utils/animation_utils.js";
-import { ConsoleColors, type WaveMetadata } from "spessasynth_core";
+import {
+    ConsoleColors,
+    type WaveMetadata,
+    type WaveWriteFormat
+} from "spessasynth_core";
 import JSZip from "jszip";
 import {
     BufferSource,
@@ -42,6 +46,12 @@ const BITRATES = Object.fromEntries(
     Object.keys(BITRATE_VORBIS_QUALITY).map((b) => [b, `${b} kbps`])
 );
 const DEFAULT_BITRATE: CompressedBitrate = 192;
+const BIT_DEPTHS = {
+    s16le: "16-bit",
+    s24le: "24-bit",
+    f32le: "32-bit float"
+};
+const DEFAULT_BIT_DEPTH: WaveWriteFormat = "s16le";
 // -1 dBFS
 const COMPRESSED_NORMALIZE_PEAK = 10 ** (-1 / 20);
 
@@ -141,7 +151,8 @@ export async function renderAndExportAudioData(
     meta: Partial<WaveMetadata>,
     loopCount = 0,
     format: AudioExportFormat = "wav",
-    bitrate = DEFAULT_BITRATE
+    bitrate = DEFAULT_BITRATE,
+    bitDepth = DEFAULT_BIT_DEPTH
 ): Promise<void> {
     if (!this.seq?.midiData) {
         throw new Error("No sequencer active");
@@ -284,7 +295,7 @@ export async function renderAndExportAudioData(
                         visual[channel],
                         format,
                         bitrate,
-                        { normalizeAudio: false }
+                        { normalizeAudio: false, format: bitDepth }
                     );
                     const fileName = `${channel + 1} - ${snapshot.midiChannels[i]?.patch?.name ?? `Channel ${i + 1}`}.${format}`;
                     this.saveBlob(audioOut, fileName);
@@ -314,7 +325,7 @@ export async function renderAndExportAudioData(
                         output,
                         format,
                         bitrate,
-                        { normalizeAudio: false }
+                        { normalizeAudio: false, format: bitDepth }
                     );
                     this.saveBlob(audioOut, outputName);
                     target.classList.add("green_button");
@@ -360,7 +371,7 @@ export async function renderAndExportAudioData(
                             channel,
                             format,
                             bitrate,
-                            { normalizeAudio: false }
+                            { normalizeAudio: false, format: bitDepth }
                         );
                         const fileName = `${i + 1} - ${snapshot.midiChannels[i]?.patch?.name ?? `Channel ${i + 1}`}.${format}`;
                         zipped.file(fileName, audioOut);
@@ -376,7 +387,7 @@ export async function renderAndExportAudioData(
                         output,
                         format,
                         bitrate,
-                        { normalizeAudio: false }
+                        { normalizeAudio: false, format: bitDepth }
                     );
                     zipped.file(outputName, outputFile);
                     const zipFile = await zipped.generateAsync({
@@ -437,6 +448,7 @@ export async function renderAndExportAudioData(
             bitrate,
             {
                 normalizeAudio,
+                format: bitDepth,
                 metadata: meta,
                 loopStart,
                 loopEnd
@@ -486,6 +498,14 @@ export function showAudioExportMenu(this: Manager) {
             selectOptions: BITRATES,
             attributes: {
                 "audio-bitrate": "1"
+            }
+        },
+        {
+            type: "select",
+            translatePathTitle: wavPath + "bitDepth",
+            selectOptions: BIT_DEPTHS,
+            attributes: {
+                "audio-bit-depth": "1"
             }
         },
         {
@@ -600,6 +620,9 @@ export function showAudioExportMenu(this: Manager) {
                         "select[audio-bitrate]"
                     )!.value
                 ) as CompressedBitrate;
+                const bitDepth = n.div.querySelector<HTMLSelectElement>(
+                    "select[audio-bit-depth]"
+                )!.value as WaveWriteFormat;
                 const metadata: Partial<WaveMetadata> = {
                     artist: artist.length > 0 ? artist : undefined,
                     album: album.length > 0 ? album : undefined,
@@ -616,7 +639,8 @@ export function showAudioExportMenu(this: Manager) {
                     metadata,
                     Number.parseInt(loopCount),
                     format,
-                    bitrate
+                    bitrate,
+                    bitDepth
                 );
             }
         }
@@ -629,8 +653,8 @@ export function showAudioExportMenu(this: Manager) {
         true,
         this.localeManager
     );
-    // Bitrate only applies to compressed formats,
-    // Hide it for WAV
+    // Bitrate only applies to compressed formats and bit depth only to WAV,
+    // Hide the one that doesn't apply
     const formatSelect = notification.div.querySelector<HTMLSelectElement>(
         "select[audio-format]"
     )!;
@@ -641,10 +665,18 @@ export function showAudioExportMenu(this: Manager) {
     const bitrateWrapper = bitrateSelect.closest<HTMLElement>(
         ".notification_input_wrapper"
     )!;
-    const updateBitrateVisibility = () => {
-        bitrateWrapper.style.display =
-            formatSelect.value === "wav" ? "none" : "";
+    const bitDepthSelect = notification.div.querySelector<HTMLSelectElement>(
+        "select[audio-bit-depth]"
+    )!;
+    bitDepthSelect.value = DEFAULT_BIT_DEPTH;
+    const bitDepthWrapper = bitDepthSelect.closest<HTMLElement>(
+        ".notification_input_wrapper"
+    )!;
+    const updateVisibility = () => {
+        const isWav = formatSelect.value === "wav";
+        bitrateWrapper.style.display = isWav ? "none" : "";
+        bitDepthWrapper.style.display = isWav ? "" : "none";
     };
-    formatSelect.addEventListener("change", updateBitrateVisibility);
-    updateBitrateVisibility();
+    formatSelect.addEventListener("change", updateVisibility);
+    updateVisibility();
 }
