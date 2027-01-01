@@ -42,7 +42,7 @@
         "*.{html,json,md,yml,yaml,css}": "prettier --write"
     },
     "dependencies": {
-        "fflate": "^0.8.3",
+        "fflate": "^0.8.4",
         "jszip": "^3.10.2",
         "mediabunny": "^1.66.5",
         "spessasynth_core": "latest",
