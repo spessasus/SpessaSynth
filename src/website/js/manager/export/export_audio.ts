@@ -634,7 +634,7 @@ export function showAudioExportMenu(this: Manager) {
                     this,
                     normalizeVolume,
                     Number.parseInt(sampleRate),
-                    Number.parseInt(additionalTime),
+                    Number.parseFloat(additionalTime),
                     separateChannels,
                     metadata,
                     Number.parseInt(loopCount),
