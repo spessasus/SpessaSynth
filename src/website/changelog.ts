@@ -1,4 +1,4 @@
-export const UPDATE_NAME = "v4.5.0";
+export const UPDATE_NAME = "v4.5.0 The MIDI Update";
 
 /**
  * Note to self: make sure to update this

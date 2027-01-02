@@ -21,7 +21,7 @@ This is a repository for the web application, it used to be a monorepo containin
 <img src="https://github.com/user-attachments/assets/42f5cf2d-0b5b-492d-8929-064d55d8c11f" alt="SpessaSynth promotional image" width="75%">
 </p>
 
-<h3 align='center'>v4.5.0 is here!</h3>
+<h3 align='center'>v4.5.0 The MIDI Update is here!</h3>
 <p align='center'>Featuring MIDI ports and receive channels like on the hardware, accurate seeking,
 and exports that keep more of your changes!</p>
 
