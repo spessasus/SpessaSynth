@@ -23,7 +23,7 @@ type writeSF2Options =
 
 export async function writeSF2(
     this: Manager,
-    mid: BasicMIDI,
+    mid: BasicMIDI | undefined,
     options: writeSF2Options
 ): Promise<{ binary: ArrayBuffer; fileName: string; sf?: BasicSoundBank }> {
     if (!this.synth || !this.seq) {
@@ -33,11 +33,16 @@ export async function writeSF2(
         return this.synth.writeSF2(options);
     }
 
-    const sfBin = mid.embeddedSoundBank ?? this.sBankBuffer;
+    const sfBin = mid?.embeddedSoundBank ?? this.sBankBuffer;
 
     const sf = SoundBankLoader.fromArrayBuffer(sfBin);
 
     if (options.trim) {
+        if (!mid) {
+            throw new Error(
+                "Sound bank MIDI trimming is enabled but no MIDI is loaded!"
+            );
+        }
         sf.trim(mid.getUsedProgramsAndKeys(sf));
     }
 
